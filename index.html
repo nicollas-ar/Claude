@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff7ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Broto">
+<title>Broto — Bichinho Virtual</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<style>
+:root{
+  --bg:#fff7ec; --ink:#3b3350; --muted:#8f86a3; --line:#efe6f6;
+  --accent:#ff8a5b; --accent2:#ffb36b; --good:#4cc97a; --warn:#f5b942; --bad:#ef5b5b;
+  --pet-main:#5fd1a0; --pet-light:#c4f7de; --pet-dark:#2f9f72; --cheek:#ff9db5; --pet-ink:#2c2540;
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2b2540;color:var(--ink);overscroll-behavior:none}
+body{display:flex;justify-content:center}
+button{font-family:inherit;color:inherit}
+.hidden{display:none!important}
+
+#app{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+/* ---------- topo ---------- */
+#top{padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#fff;z-index:6;box-shadow:0 3px 0 #00000008}
+.row{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 11px;font-weight:800;font-size:15px;white-space:nowrap}
+.name-pill{min-width:0;max-width:50%;cursor:pointer}
+.name-pill #petName{overflow:hidden;text-overflow:ellipsis}
+.lvl{background:var(--accent);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;flex:none}
+.xp{flex:1;height:9px;background:var(--line);border-radius:99px;overflow:hidden;min-width:30px}
+#xpBar{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px;transition:width .5s}
+.coins{cursor:pointer}
+.icon-btn{background:#fff;border:2px solid var(--line);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;flex:none;display:grid;place-items:center;padding:0}
+.stats{display:flex;justify-content:space-around;margin-top:9px}
+.stat{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:var(--muted)}
+.ring{--v:50;--c:var(--good);width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v) * 1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:41px;height:41px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px}
+.ring.low{animation:pulse .9s infinite}
+@keyframes pulse{50%{transform:scale(1.1)}}
+
+/* ---------- cena ---------- */
+#scene{position:relative;flex:1;min-height:0;overflow:hidden;container-type:size;background:#ffe9b8;transition:background-color .4s}
+.floor{position:absolute;left:0;right:0;bottom:0;height:30%}
+#roomDecor{position:absolute;inset:0;pointer-events:none}
+#roomLabel{position:absolute;top:10px;left:10px;background:#ffffffc0;padding:4px 11px;border-radius:99px;font-weight:800;font-size:13px;z-index:2}
+#scene[data-room=kitchen]{background:#ffe7b3}
+#scene[data-room=kitchen] .floor{background:repeating-conic-gradient(#f0d29a 0 25%,#fff3d6 0 50%) 0 0/38px 38px}
+#scene[data-room=bath]{background-color:#cdeeff;background-image:linear-gradient(#ffffff90 2px,transparent 2px),linear-gradient(90deg,#ffffff90 2px,transparent 2px);background-size:34px 34px}
+#scene[data-room=bath] .floor{background:#94cde9 linear-gradient(#ffffff40 2px,transparent 2px) 0 0/100% 22px}
+#scene[data-room=bedroom]{background-color:#d8ccff;background-image:radial-gradient(circle,#ffffff80 2.5px,transparent 3.5px);background-size:46px 46px}
+#scene[data-room=bedroom] .floor{background:#a68bd8 repeating-linear-gradient(90deg,transparent 0 58px,#00000012 58px 61px)}
+#scene[data-room=play]{background:repeating-linear-gradient(90deg,#c9f2c2 0 34px,#bde9b5 34px 68px)}
+#scene[data-room=play] .floor{background:#ffb27a radial-gradient(circle,#ff9b57 28%,transparent 30%) 0 0/30px 30px}
+#scene[data-room=chat]{background:#ffd8cc}
+#scene[data-room=chat] .floor{background:#c48d68 repeating-linear-gradient(90deg,transparent 0 46px,#0000001c 46px 49px)}
+#scene.dark{background:#211d3d!important}
+#scene.dark .floor,#scene.dark #roomDecor{filter:brightness(.33) saturate(.6)}
+#scene.dark #petBox{filter:brightness(.5) saturate(.7)}
+
+/* decoração */
+.win{position:absolute;width:24cqw;height:21cqh;border:5px solid #fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #0000000f}
+.win .sky{position:absolute;inset:0;background:linear-gradient(#8fd3ff,#dff4ff)}
+.win .sky::after{content:'☀️';position:absolute;right:10%;top:8%;font-size:6cqh}
+.win::before,.win::after{content:'';position:absolute;background:#fff;z-index:1}
+.win::before{left:50%;top:0;bottom:0;width:4px;transform:translateX(-50%)}
+.win::after{top:50%;left:0;right:0;height:4px;transform:translateY(-50%)}
+.sky-dusk .win .sky{background:linear-gradient(#ff9a7a,#ffd59a)}
+.sky-dusk .win .sky::after{content:'🌇';top:40%}
+.sky-night .win .sky{background:linear-gradient(#1c1f4a,#3c3f84)}
+.sky-night .win .sky::after{content:'🌙'}
+.fridge{position:absolute;right:5%;bottom:27%;width:21cqw;height:48cqh;background:#fff;border:3px solid #eadbbd;border-radius:14px;box-shadow:inset 0 -6px 0 #0000000a}
+.fridge::before{content:'';position:absolute;left:0;right:0;top:34%;height:3px;background:#eadbbd}
+.fridge i{position:absolute;left:12%;width:5px;height:12%;background:#cfc3ab;border-radius:4px;top:10%}
+.fridge i+i{top:46%}
+.fridge .mag{position:absolute;font-size:3.6cqh}
+.shelf{position:absolute;display:flex;gap:2cqw;padding:0 2cqw 3px;border-bottom:6px solid #c99a63;font-size:5.5cqh;border-radius:2px}
+.hang{position:absolute;top:0;font-size:6cqh;transform-origin:50% 0}
+.hang::before{content:'';position:absolute;left:50%;top:-50%;height:60%;width:2px;background:#9a8a7a}
+.mirror{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:26cqw;height:22cqh;border-radius:50%;background:linear-gradient(135deg,#f7fdff,#bfe6f7);border:6px solid #fff}
+.tub{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);width:84cqw;height:20cqh;background:#fff;border-radius:18px 18px 60px 60px;box-shadow:inset 0 -10px 0 #e2f2fb}
+.toy{position:absolute;font-size:7cqh}
+.bulb{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:6cqh;padding-top:5cqh}
+.bulb::before{content:'';position:absolute;left:50%;top:0;height:6cqh;width:2px;background:#6d5b8f}
+.dark .bulb{filter:grayscale(1) brightness(.5)}
+.frame{position:absolute;width:17cqw;height:15cqh;background:#fff;border:5px solid #d6a46b;border-radius:6px;display:grid;place-items:center;font-size:7cqh}
+.bed{position:absolute;right:-6%;bottom:22%;width:36cqw;height:18cqh;background:#ff9fb7;border-radius:16px 16px 6px 6px;box-shadow:inset 0 9cqh 0 #fff2f6}
+.bed::before{content:'';position:absolute;right:20%;top:-4cqh;width:12cqw;height:7cqh;background:#fff;border-radius:12px;border:2px solid #f3d6df}
+.sofa{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:80cqw;height:20cqh;background:#7d8ee8;border-radius:26px 26px 10px 10px;box-shadow:inset 0 -6cqh 0 #6878d6}
+.banner{position:absolute;left:0;right:0;top:0;text-align:center;font-size:5cqh;letter-spacing:3cqw}
+.poster{position:absolute;width:16cqw;height:16cqh;background:#fff;border-radius:10px;display:grid;place-items:center;font-size:7cqh;box-shadow:0 4px 0 #0000000f;transform:rotate(-4deg)}
+.poster+.poster{transform:rotate(5deg)}
+
+/* bichinho */
+#petWrap{position:absolute;left:50%;bottom:8%;width:min(64cqw,56cqh);aspect-ratio:200/215;transform:translateX(-50%) scale(var(--grow,1));transform-origin:50% 100%;z-index:3}
+@supports not (width:1cqh){#petWrap{width:min(62vw,230px)}}
+#petBox{position:absolute;inset:0;transform-origin:50% 100%;touch-action:none;cursor:pointer}
+#pet{width:100%;height:100%;overflow:visible;display:block}
+.shadow{position:absolute;left:12%;right:12%;bottom:-5%;height:10%;background:radial-gradient(closest-side,#00000038,transparent);pointer-events:none}
+#petBody{transform-origin:100px 210px;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.03,.965)}}
+#sprout{transform-origin:100px 46px;animation:sway 3s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+#pet .eye-closed,#pet .eye-happy,#pet .eye-squeeze{display:none}
+#pet[data-eyes=closed] .eye-open,#pet[data-eyes=happy] .eye-open,#pet[data-eyes=squeeze] .eye-open{display:none}
+#pet[data-eyes=closed] .eye-closed,#pet[data-eyes=happy] .eye-happy,#pet[data-eyes=squeeze] .eye-squeeze{display:inline}
+#pet .eye-open>g{transform-box:fill-box;transform-origin:center;transition:transform .09s}
+#pet.blink .eye-open>g{transform:scaleY(.08)}
+#pet[data-eyes=sleepy] .eye-open>g{transform:scaleY(.45) translateY(10%)}
+#cheeks{opacity:.5;transition:opacity .3s}
+#pet.blush #cheeks{opacity:1}
+#pet.spicy #bodyShape{fill:#ff6a4d}
+#pet.spicy #cheeks{opacity:1}
+.a-jump{animation:jump .7s ease-out}
+.a-dance{animation:dance 1.3s ease-in-out}
+.a-shake{animation:shake .45s linear}
+.a-wiggle{animation:wiggle .45s ease-in-out}
+.a-squish{animation:squish .35s ease-out}
+@keyframes jump{0%{transform:none}15%{transform:scale(1.15,.85)}45%{transform:translateY(-34%) scale(.92,1.1)}75%{transform:scale(1.1,.9)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:none}15%{transform:rotate(-12deg) translateX(-9%)}30%{transform:translateY(-8%)}45%{transform:rotate(12deg) translateX(9%)}60%{transform:translateY(-8%)}75%{transform:rotate(-12deg) translateX(-9%)}90%{transform:rotate(10deg)}}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-5%)}40%,80%{transform:translateX(5%)}}
+@keyframes wiggle{0%,100%{transform:none}25%{transform:rotate(-6deg) scale(1.05,.95)}75%{transform:rotate(6deg) scale(1.05,.95)}}
+@keyframes squish{40%{transform:scale(1.12,.88)}100%{transform:none}}
+
+.speech{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-6px);background:#fff;border-radius:16px;padding:8px 13px;font-weight:700;font-size:15px;line-height:1.25;width:max-content;max-width:min(270px,82vw);text-align:center;box-shadow:0 4px 0 #0000001a;z-index:8;pointer-events:none}
+.speech::after{content:'';position:absolute;left:50%;top:100%;border:9px solid transparent;border-top-color:#fff;transform:translateX(-50%)}
+.speech.pop{animation:popIn .25s ease-out}
+@keyframes popIn{0%{transform:translate(-50%,-6px) scale(.6);opacity:0}100%{transform:translate(-50%,-6px) scale(1);opacity:1}}
+.thought{position:absolute;left:84%;bottom:80%;background:#fff;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-size:22px;box-shadow:0 3px 0 #0000001a;animation:float 2s ease-in-out infinite;pointer-events:none}
+.thought::before,.thought::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.thought::before{width:12px;height:12px;left:-6px;bottom:-4px}
+.thought::after{width:7px;height:7px;left:-14px;bottom:-12px}
+@keyframes float{50%{transform:translateY(-6px)}}
+#flies{position:absolute;left:50%;top:5%;width:0;height:0;pointer-events:none}
+#flies span{position:absolute;font-size:16px;animation:orbit 2.4s linear infinite}
+#flies span+span{animation-duration:3.1s;animation-direction:reverse}
+@keyframes orbit{from{transform:rotate(0) translateX(70px) rotate(0)}to{transform:rotate(360deg) translateX(70px) rotate(-360deg)}}
+
+#fxLayer,#bubbleLayer{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+#bubbleLayer{z-index:4}
+.fx{position:absolute;transform:translate(-50%,-50%);pointer-events:none;will-change:transform,opacity}
+.fx.up{animation:fxUp 1.3s ease-out forwards}
+.fx.fall{animation:fxFall .9s ease-in forwards}
+.fx.burst{animation:fxBurst 1.1s ease-out forwards}
+.fx.zz{animation:fxZ 2.4s ease-out forwards;font-weight:900;color:#fff;text-shadow:0 2px 0 #0004}
+@keyframes fxUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-260%) scale(1.15)}}
+@keyframes fxFall{0%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),180%) rotate(140deg)}}
+@keyframes fxBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2)}}
+@keyframes fxZ{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + 50px),-50px) scale(1.5)}}
+.bubble{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 32% 30%,#fff 0 18%,#ffffffa0 22%,#d7f1ff70 60%,#b6e4ff90);border:1.5px solid #ffffffd0;animation:bubIn .25s ease-out}
+.bubble.popping{animation:bubOut .25s ease-in forwards}
+@keyframes bubIn{from{transform:translate(-50%,-50%) scale(0)}}
+@keyframes bubOut{to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+#shower{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
+#shower.on{display:block}
+#shower::before{content:'🚿';position:absolute;left:50%;top:2%;font-size:9cqh;transform:translateX(-50%) scaleX(-1)}
+#shower i{position:absolute;top:10%;width:4px;height:16px;border-radius:4px;background:#4fb6ff;opacity:.8;animation:drop .6s linear infinite}
+@keyframes drop{from{transform:translateY(0)}to{transform:translateY(70cqh);opacity:.2}}
+
+/* ---------- bandeja ---------- */
+#tray{position:relative;height:124px;background:#fff;border-top:2px solid var(--line);z-index:5;transition:height .3s ease}
+#app.chatting #tray{height:46%}
+.panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:8px;padding:14px 10px 8px}
+.panel.on{display:flex}
+.hint{position:absolute;top:5px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:var(--muted)}
+.arrow{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:26px;font-weight:900;line-height:1;cursor:pointer;flex:none;padding:0 0 3px}
+.food-card{display:flex;align-items:center;gap:8px;background:#fff8ef;border:2px solid #f6e5cc;border-radius:20px;padding:8px 10px}
+.food-item{font-size:50px;line-height:1;touch-action:none;cursor:grab;transition:transform .15s;filter:drop-shadow(0 3px 0 #0000001a)}
+.food-item:active{transform:scale(1.15)}
+.food-item.empty{filter:grayscale(1);opacity:.45}
+.food-item.dragging{opacity:.25}
+.food-info{display:flex;flex-direction:column;gap:3px;font-size:14px;min-width:66px}
+.food-info span{color:var(--muted);font-weight:800}
+.btn{border:none;border-radius:14px;padding:10px 16px;font-weight:800;font-size:15px;background:var(--line);cursor:pointer;box-shadow:0 3px 0 #00000014}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{background:#ffe1e1;color:#c43c3c}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:11px}
+.btn.buy{background:#fff1c9}
+.shop-btn,.big-btn,.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid var(--line);background:#fff;border-radius:20px;font-size:32px;cursor:pointer;padding:8px 10px;min-width:62px;box-shadow:0 3px 0 #00000010}
+.shop-btn small,.big-btn small,.tool small,.big-btn span{font-size:11px;font-weight:800;color:var(--muted)}
+.big-btn span{font-size:14px;color:var(--ink)}
+.tool{touch-action:none;font-size:46px;background:#eefaff;border-color:#cdeaf8;min-width:110px}
+.tool.dragging{opacity:.3}
+.big-btn.wide{flex-direction:row;gap:10px;padding:14px 22px;font-size:34px}
+.games{display:flex;gap:10px;width:100%;justify-content:center}
+.game-btn{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--line);background:#fff;border-radius:20px;padding:10px 6px;cursor:pointer;font-size:34px;box-shadow:0 3px 0 #00000010}
+.game-btn b{font-size:13px}
+.game-btn small{font-size:10.5px;color:var(--muted);font-weight:800}
+
+/* chat */
+.panel.chat{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:8px;padding:8px 10px 10px}
+#chatLog{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;user-select:text;-webkit-user-select:text}
+.msg{max-width:82%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.3;font-weight:600;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+.msg.pet{align-self:flex-start;background:#eef7f2;border-bottom-left-radius:5px}
+.msg.typing{color:var(--muted);letter-spacing:2px;animation:pulse 1s infinite}
+#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;border:2px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:800;cursor:pointer}
+#chatForm{display:flex;gap:8px;flex:none}
+#chatInput{flex:1;min-width:0;border:2px solid var(--line);border-radius:99px;padding:11px 15px;font:inherit;font-size:16px;outline:none;background:#fff}
+#chatInput:focus{border-color:var(--accent)}
+#chatForm button{width:46px;height:46px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:20px;cursor:pointer;flex:none}
+
+/* navegação */
+#nav{display:flex;background:#fff;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+#nav button{flex:1;border:none;background:none;padding:7px 0 8px;font-size:23px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;cursor:pointer;color:var(--muted)}
+#nav button small{font-size:10.5px;font-weight:800}
+#nav button.on{color:var(--ink)}
+#nav button.on::before{content:'';position:absolute;top:0;left:24%;right:24%;height:4px;border-radius:0 0 5px 5px;background:var(--accent)}
+#nav .dot{position:absolute;top:5px;left:calc(50% + 8px);width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid #fff;display:none}
+#nav .dot.show{display:block;animation:pulse 1s infinite}
+
+/* modal */
+#modal{position:absolute;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+#modal .backdrop{position:absolute;inset:0;background:#2b254080;animation:fade .2s}
+#modal .sheet{position:relative;width:100%;max-height:86%;overflow-y:auto;background:#fff;border-radius:26px 26px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+#modal .close{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;border:none;background:var(--line);font-size:16px;cursor:pointer}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40%)}}
+.sheet h2{margin:0 44px 12px 0;font-size:21px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sheet p{margin:6px 0 12px;color:#5f5873;line-height:1.4}
+.sheet label{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
+.sheet input[type=text],.sheet input[type=password]{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 13px;font:inherit;font-size:16px;outline:none;margin-top:5px}
+.sheet input:focus{border-color:var(--accent)}
+.sheet .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.sheet .actions .btn{flex:1}
+.sheet details{margin-top:14px;background:#f8f5fc;border-radius:14px;padding:10px 12px}
+.sheet summary{font-weight:800;cursor:pointer}
+.sheet .check{display:flex;align-items:center;gap:10px}
+.sheet .check input{width:22px;height:22px;accent-color:var(--accent)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:800;font-size:13px;cursor:pointer}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.item{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--line);border-radius:16px;padding:10px 4px;text-align:center}
+.item.on{border-color:var(--accent);background:#fff4ee}
+.i-emo{font-size:34px;line-height:1.1}
+.i-name{font-weight:800;font-size:13px}
+.i-sub{font-size:11px;color:var(--muted);font-weight:700}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.big-emoji{font-size:64px;text-align:center;margin:4px 0}
+
+/* jogo */
+#game{position:absolute;inset:0;z-index:30;background:linear-gradient(#fff7ec,#ffe9d6);display:flex;flex-direction:column}
+.game-head{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;font-size:18px}
+.game-head button{width:38px;height:38px;border-radius:50%;border:none;background:#fff;font-size:16px;cursor:pointer;box-shadow:0 2px 0 #0000001a}
+#gameBody{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#cv{flex:1;width:100%;min-height:0;touch-action:none;display:block;background:linear-gradient(#bfe9ff,#e8f8ff 70%,#9fe39a 70%,#86d281)}
+.hud{display:flex;justify-content:space-between;padding:0 16px 8px;font-size:20px;font-weight:900}
+.game-tip{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:#fff;padding:12px 16px;border-radius:16px;font-weight:800;text-align:center;width:max-content;max-width:80%;pointer-events:none;box-shadow:0 4px 0 #0000001a}
+.result{margin:auto;text-align:center;padding:20px}
+.result .r-icon{font-size:80px;animation:jump 1s ease-out}
+.result h2{margin:6px 0}
+.result p{font-size:18px;font-weight:800;margin:6px 0;color:#5f5873}
+.result .r-btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.ppt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:10px 16px 26px}
+.ppt-score{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:center}
+.ppt-score>div:not(.ppt-goal){display:flex;flex-direction:column;background:#fff;border-radius:16px;padding:8px 16px;min-width:90px;font-weight:800;box-shadow:0 3px 0 #0000000f}
+.ppt-score small{color:var(--muted);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppt-score b{font-size:30px}
+.ppt-goal{font-size:12px;font-weight:800;color:var(--muted)}
+.ppt-arena{display:flex;align-items:center;gap:18px}
+.hand{font-size:84px;line-height:1}
+.hand.flip{transform:scaleX(-1)}
+.hand.shakeH{animation:handShake .3s ease-in-out 3}
+.hand.flip.shakeH{animation-name:handShakeF}
+@keyframes handShake{50%{transform:translateY(-22px)}}
+@keyframes handShakeF{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) translateY(-22px)}}
+.vs{font-weight:900;font-size:22px;color:var(--accent)}
+.ppt-msg{font-size:19px;font-weight:900;min-height:26px;text-align:center}
+.ppt-choices{display:flex;gap:10px}
+.ppt-choices button{border:none;background:#fff;border-radius:20px;font-size:44px;padding:10px 14px;display:flex;flex-direction:column;align-items:center;cursor:pointer;box-shadow:0 4px 0 #00000018}
+.ppt-choices button small{font-size:12px;font-weight:800;color:var(--muted)}
+.ppt-choices button:active{transform:translateY(3px);box-shadow:none}
+.mem-hud{display:flex;justify-content:space-around;font-weight:800;padding:0 10px 10px}
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:6px 16px 20px;margin:auto 0;width:100%;max-width:440px;align-self:center}
+.card{aspect-ratio:3/4;border:none;background:none;padding:0;cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .35s;transform:perspective(600px) rotateY(0)}
+.card .face{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;font-size:34px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 0 #00000018}
+.card .back{background:linear-gradient(135deg,#7fd6b0,#5fbf96);font-size:26px}
+.card .front{background:#fff;transform:rotateY(180deg)}
+.card.up{transform:perspective(600px) rotateY(180deg)}
+.card.ok .front{background:#e5fbe9;box-shadow:0 0 0 3px var(--good)}
+
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 120px);transform:translate(-50%,-20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-weight:800;font-size:14px;opacity:0;transition:.25s;z-index:50;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.ghost{position:fixed;left:0;top:0;font-size:58px;line-height:1;pointer-events:none;z-index:60;transform:translate(-50%,-60%);filter:drop-shadow(0 6px 4px #0003)}
+.ghost.fly{transition:left .42s cubic-bezier(.3,.6,.4,1),top .42s cubic-bezier(.3,-0.4,.6,1),transform .42s}
+.ghost.gone{transition:all .22s ease-in;opacity:0;transform:translate(-50%,-60%) scale(.3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="row">
+      <button class="pill name-pill" id="nameBtn" aria-label="Ajustes do bichinho"><span id="petName">Broto</span><span class="lvl">Nv <b id="lvl">1</b></span></button>
+      <div class="xp" title="Experiência"><div id="xpBar"></div></div>
+      <div class="pill coins" id="coinsBtn" role="button" aria-label="Abrir loja">🪙 <b id="coins">50</b></div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Ajustes">⚙️</button>
+    </div>
+    <div class="stats">
+      <div class="stat" data-stat="hunger"><div class="ring"><span>🍔</span></div>Barriga</div>
+      <div class="stat" data-stat="energy"><div class="ring"><span>⚡</span></div>Energia</div>
+      <div class="stat" data-stat="fun"><div class="ring"><span>🎈</span></div>Alegria</div>
+      <div class="stat" data-stat="hygiene"><div class="ring"><span>🫧</span></div>Banho</div>
+    </div>
+  </header>
+
+  <main id="scene" data-room="kitchen">
+    <div id="roomDecor"></div>
+    <div class="floor"></div>
+    <div id="roomLabel">🍽️ Cozinha</div>
+    <div id="petWrap">
+      <div class="shadow"></div>
+      <div id="petBox">
+        <svg id="pet" viewBox="0 0 200 215" data-eyes="open" aria-label="Bichinho">
+          <defs>
+            <radialGradient id="gBody" cx="38%" cy="30%" r="78%">
+              <stop offset="0" style="stop-color:var(--pet-light)"/>
+              <stop offset="1" style="stop-color:var(--pet-main)"/>
+            </radialGradient>
+          </defs>
+          <g id="petBody">
+            <g id="sprout">
+              <path d="M100 46 Q96 32 100 20" stroke="#3f9a4f" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path d="M100 22 C90 5 70 5 61 15 C71 28 90 31 100 22Z" fill="#5cc265" stroke="#3f9a4f" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M100 22 C112 2 134 3 143 13 C131 28 110 31 100 22Z" fill="#7ad67c" stroke="#3f9a4f" stroke-width="2.5" stroke-linejoin="round"/>
+            </g>
+            <ellipse cx="70" cy="203" rx="21" ry="10" style="fill:var(--pet-dark)"/>
+            <ellipse cx="130" cy="203" rx="21" ry="10" style="fill:var(--pet-dark)"/>
+            <path id="bodyShape" d="M100 40 C152 40 182 80 183 126 C184 172 150 204 100 204 C50 204 16 172 17 126 C18 80 48 40 100 40Z" fill="url(#gBody)" style="stroke:var(--pet-dark)" stroke-width="3"/>
+            <ellipse cx="100" cy="166" rx="50" ry="30" fill="#fff" opacity=".22"/>
+            <ellipse cx="64" cy="72" rx="15" ry="8" fill="#fff" opacity=".5" transform="rotate(-32 64 72)"/>
+            <g id="dirt" opacity="0" fill="#7a5a3a">
+              <circle cx="58" cy="92" r="7" opacity=".7"/><circle cx="68" cy="101" r="3.5"/>
+              <circle cx="150" cy="150" r="8" opacity=".6"/><circle cx="138" cy="170" r="4.5"/>
+              <circle cx="44" cy="160" r="6" opacity=".55"/><circle cx="114" cy="66" r="5" opacity=".5"/>
+              <circle cx="92" cy="186" r="5" opacity=".6"/>
+            </g>
+            <g id="brows" stroke="var(--pet-ink)" stroke-width="4" stroke-linecap="round" style="display:none;stroke:var(--pet-ink)">
+              <path d="M56 86 L82 78"/><path d="M144 86 L118 78"/>
+            </g>
+            <g class="eye-open">
+              <g><ellipse cx="72" cy="112" rx="17" ry="20" fill="#fff"/><g id="pL"><circle cx="72" cy="115" r="9.5" style="fill:var(--pet-ink)"/><circle cx="68" cy="110" r="3.4" fill="#fff"/></g></g>
+              <g><ellipse cx="128" cy="112" rx="17" ry="20" fill="#fff"/><g id="pR"><circle cx="128" cy="115" r="9.5" style="fill:var(--pet-ink)"/><circle cx="124" cy="110" r="3.4" fill="#fff"/></g></g>
+            </g>
+            <g class="eye-closed" fill="none" stroke-width="5" stroke-linecap="round" style="stroke:var(--pet-ink)">
+              <path d="M58 114 Q72 125 86 114"/><path d="M114 114 Q128 125 142 114"/>
+            </g>
+            <g class="eye-happy" fill="none" stroke-width="5" stroke-linecap="round" style="stroke:var(--pet-ink)">
+              <path d="M58 118 Q72 100 86 118"/><path d="M114 118 Q128 100 142 118"/>
+            </g>
+            <g class="eye-squeeze" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--pet-ink)">
+              <path d="M60 102 L84 113 L60 124"/><path d="M140 102 L116 113 L140 124"/>
+            </g>
+            <g id="cheeks" style="fill:var(--cheek)"><ellipse cx="52" cy="140" rx="12" ry="7"/><ellipse cx="148" cy="140" rx="12" ry="7"/></g>
+            <path id="mouth" d="M84 148 Q100 164 116 148" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" style="stroke:var(--pet-ink)"/>
+            <ellipse id="tongue" cx="100" cy="158" rx="9" ry="5" fill="#ff7b93" style="display:none"/>
+            <text id="hat" x="100" y="54" text-anchor="middle" font-size="62"></text>
+          </g>
+        </svg>
+      </div>
+      <div id="flies" class="hidden"><span>🪰</span><span>🪰</span></div>
+      <div id="thought" class="thought hidden"></div>
+      <div id="speech" class="speech hidden"></div>
+    </div>
+    <div id="bubbleLayer"></div>
+    <div id="shower"></div>
+    <div id="fxLayer"></div>
+  </main>
+
+  <section id="tray">
+    <div class="panel" data-room="kitchen">
+      <div class="hint">Arraste a comida até a boca (ou toque nela)</div>
+      <button class="arrow" id="foodPrev" aria-label="Comida anterior">‹</button>
+      <div class="food-card">
+        <div class="food-item" id="foodItem">🍎</div>
+        <div class="food-info"><b id="foodName">Maçã</b><span id="foodQty">x3</span></div>
+      </div>
+      <button class="arrow" id="foodNext" aria-label="Próxima comida">›</button>
+      <button class="shop-btn" id="shopBtn">🛒<small>Loja</small></button>
+    </div>
+    <div class="panel" data-room="bath">
+      <div class="hint">Esfregue o sabonete nele e depois enxágue</div>
+      <div class="tool" id="soap">🧼<small>Arraste</small></div>
+      <button class="big-btn" id="showerBtn">🚿<small>Enxaguar</small></button>
+    </div>
+    <div class="panel" data-room="bedroom">
+      <button class="big-btn wide" id="lampBtn">💡<span id="lampTxt">Apagar a luz</span></button>
+    </div>
+    <div class="panel" data-room="play">
+      <div class="games">
+        <button class="game-btn" id="gCatch">🍓<b>Pega-Fruta</b><small id="bestCatch">Recorde: 0</small></button>
+        <button class="game-btn" id="gPPT">✊<b>Jokenpô</b><small>Melhor de 5</small></button>
+        <button class="game-btn" id="gMem">🃏<b>Memória</b><small id="bestMem">Ache os pares</small></button>
+      </div>
+    </div>
+    <div class="panel chat" data-room="chat">
+      <div id="chatLog" aria-live="polite"></div>
+      <div id="chips"></div>
+      <form id="chatForm" autocomplete="off">
+        <input id="chatInput" type="text" maxlength="240" placeholder="Fala com ele...">
+        <button type="submit" aria-label="Enviar">➤</button>
+      </form>
+    </div>
+  </section>
+
+  <nav id="nav">
+    <button data-room="kitchen">🍽️<small>Cozinha</small><i class="dot"></i></button>
+    <button data-room="bath">🛁<small>Banho</small><i class="dot"></i></button>
+    <button data-room="bedroom">🛏️<small>Quarto</small><i class="dot"></i></button>
+    <button data-room="play">🎮<small>Jogos</small><i class="dot"></i></button>
+    <button data-room="chat">💬<small>Conversar</small><i class="dot"></i></button>
+  </nav>
+
+  <div id="game" class="hidden">
+    <div class="game-head"><b id="gameTitle"></b><button id="gameClose" aria-label="Fechar jogo">✕</button></div>
+    <div id="gameBody"></div>
+  </div>
+
+  <div id="modal" class="hidden">
+    <div class="backdrop"></div>
+    <div class="sheet"><button class="close" aria-label="Fechar">✕</button><div id="modalBody"></div></div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   Bichinho virtual estilo Pou — tudo num arquivo só.
+   Salva o progresso no localStorage do aparelho.
+   ========================================================= */
+const AI_MODEL = 'claude-haiku-5-5';   // usado só se você colocar uma chave de API nos ajustes
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+/* ---------------- dados ---------------- */
+const FOODS = [
+  {id:'maca', e:'🍎', n:'Maçã', price:5, hunger:12},
+  {id:'banana', e:'🍌', n:'Banana', price:6, hunger:14},
+  {id:'cenoura', e:'🥕', n:'Cenoura', price:4, hunger:10},
+  {id:'melancia', e:'🍉', n:'Melancia', price:7, hunger:16},
+  {id:'pizza', e:'🍕', n:'Pizza', price:15, hunger:30, fun:5},
+  {id:'hamburguer', e:'🍔', n:'Hambúrguer', price:18, hunger:35},
+  {id:'sushi', e:'🍣', n:'Sushi', price:14, hunger:25},
+  {id:'rosquinha', e:'🍩', n:'Rosquinha', price:8, hunger:15, fun:8},
+  {id:'sorvete', e:'🍦', n:'Sorvete', price:10, hunger:12, fun:10},
+  {id:'chocolate', e:'🍫', n:'Chocolate', price:9, hunger:10, fun:12},
+  {id:'suco', e:'🧃', n:'Suco', price:5, hunger:8, energy:10},
+  {id:'cafe', e:'☕', n:'Café', price:8, hunger:3, energy:25},
+  {id:'brocolis', e:'🥦', n:'Brócolis', price:3, hunger:12, fun:-4},
+  {id:'pimenta', e:'🌶️', n:'Pimenta', price:6, hunger:5, fun:15},
+];
+const HATS = [
+  {id:'none', e:'', n:'Nenhum', price:0},
+  {id:'flor', e:'🌸', n:'Flor', price:15},
+  {id:'laco', e:'🎀', n:'Laço', price:20},
+  {id:'bone', e:'🧢', n:'Boné', price:25},
+  {id:'cartola', e:'🎩', n:'Cartola', price:35},
+  {id:'formatura', e:'🎓', n:'Formatura', price:40},
+  {id:'cauboi', e:'🤠', n:'Caubói', price:45},
+  {id:'coroa', e:'👑', n:'Coroa', price:80},
+];
+const SKINS = [
+  {id:'menta', n:'Menta', main:'#5fd1a0', light:'#c4f7de', dark:'#2f9f72', price:0},
+  {id:'ceu', n:'Céu', main:'#73c3ff', light:'#d6efff', dark:'#3a88cc', price:30},
+  {id:'pessego', n:'Pêssego', main:'#ffad85', light:'#ffe3d3', dark:'#e07c55', price:30},
+  {id:'uva', n:'Uva', main:'#ae94f5', light:'#e7defe', dark:'#7a5fd0', price:30},
+  {id:'limao', n:'Limão', main:'#f1dc45', light:'#fff8c4', dark:'#c4ad14', price:40},
+  {id:'morango', n:'Morango', main:'#ff8daa', light:'#ffd6e1', dark:'#dc5a7d', price:40},
+  {id:'mochi', n:'Mochi', main:'#f6e7cf', light:'#ffffff', dark:'#d2b892', price:50},
+];
+const ROOMS = {
+  kitchen:{label:'🍽️ Cozinha', decor:`
+    <div class="win" style="left:6%;top:15%"><div class="sky"></div></div>
+    <div class="shelf" style="left:6%;top:42%"><span>🫖</span><span>🍯</span><span>🥛</span></div>
+    <div class="hang" style="left:40%">🍳</div>
+    <div class="fridge"><i></i><i></i><span class="mag" style="top:14%;left:30%">🍓</span><span class="mag" style="top:20%;left:62%">⭐</span></div>`},
+  bath:{label:'🛁 Banheiro', decor:`
+    <div class="mirror"></div>
+    <div class="shelf" style="left:5%;top:30%"><span>🧴</span><span>🪥</span></div>
+    <div class="shelf" style="right:5%;top:30%"><span>🧽</span><span>🪒</span></div>
+    <div class="tub"></div>
+    <div class="toy" style="left:6%;bottom:6%">🦆</div>`},
+  bedroom:{label:'🛏️ Quarto', decor:`
+    <div class="win" style="left:6%;top:15%"><div class="sky"></div></div>
+    <div class="bulb">💡</div>
+    <div class="frame" style="right:7%;top:10%">🌈</div>
+    <div class="bed"></div>
+    <div class="toy" style="left:6%;bottom:5%">🧸</div>`},
+  play:{label:'🎮 Jogos', decor:`
+    <div class="banner">🎈🎉🎈🎉🎈</div>
+    <div class="poster" style="left:7%;top:16%">🏆</div><div class="poster" style="right:7%;top:16%">🎯</div>
+    <div class="toy" style="left:5%;bottom:5%">⚽</div><div class="toy" style="right:6%;bottom:9%">🪀</div><div class="toy" style="right:20%;bottom:2%">🎲</div>`},
+  chat:{label:'🛋️ Sala', decor:`
+    <div class="frame" style="left:7%;top:15%">🌄</div>
+    <div class="win" style="right:6%;top:9%"><div class="sky"></div></div>
+    <div class="sofa"></div>
+    <div class="toy" style="left:4%;bottom:8%">🪴</div>`},
+};
+const RATE = {hunger:0.8, energy:0.5, fun:0.7, hygiene:0.4};          // por minuto, com o jogo aberto
+const AWAY = {hunger:0.12, energy:0.08, fun:0.1, hygiene:0.07};       // por minuto, com o jogo fechado
+const STATS = ['hunger','energy','fun','hygiene'];
+const needXP = l => 40 + l * 20;
+
+/* ---------------- estado ---------------- */
+const SAVE_KEY = 'bichinho-virtual-v1', AI_KEY = 'bichinho-virtual-ai-key';
+const defaults = () => ({
+  name:'Broto', owner:'', born:Date.now(), last:Date.now(), started:false,
+  hunger:70, energy:80, fun:60, hygiene:70,
+  coins:50, xp:0, level:1,
+  inv:{maca:3, banana:2, pizza:1, cenoura:3, sorvete:1},
+  hats:['none'], hat:'none', skins:['menta'], skin:'menta',
+  sleeping:false, room:'kitchen', eaten:{}, chat:[], sound:true,
+  best:{catch:0, mem:0}, gift:''
+});
+let S = defaults();
+function load(){
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const d = JSON.parse(raw); S = Object.assign(defaults(), d); S.inv = Object.assign({}, d.inv || {}); S.best = Object.assign({catch:0, mem:0}, d.best || {}); } } catch(e) {}
+}
+function save(){ S.last = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {} }
+const getKey = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch(e) { return ''; } };
+const setKey = k => { try { k ? localStorage.setItem(AI_KEY, k) : localStorage.removeItem(AI_KEY); } catch(e) {} };
+
+function catchUp(mins){
+  mins = Math.min(mins, 48 * 60);
+  if (S.sleeping) {
+    S.energy = clamp(S.energy + mins * 3);
+    for (const k of ['hunger','fun','hygiene']) S[k] = clamp(S[k] - AWAY[k] * mins * 0.5);
+  } else for (const k of STATS) S[k] = clamp(S[k] - AWAY[k] * mins);
+}
+
+/* ---------------- sons ---------------- */
+let actx = null;
+function ac(){ if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+function tone(f = 440, d = .12, type = 'sine', v = .12, slide = 0, delay = 0){
+  if (!S.sound) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .03);
+}
+const SFX = {
+  pop:   () => tone(rand(600, 900), .08, 'sine', .12, 300),
+  chomp: () => { tone(170, .07, 'square', .05, -50); tone(120, .06, 'square', .04, -30, .05); },
+  coin:  () => { tone(988, .07, 'square', .05); tone(1319, .16, 'square', .05, 0, .07); },
+  giggle:() => { for (let i = 0; i < 4; i++) tone(520 + i * 70 + rand(-20, 20), .07, 'triangle', .1, 140, i * .09); },
+  level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .12, 0, i * .1)),
+  bad:   () => tone(210, .25, 'sawtooth', .05, -90),
+  click: () => tone(720, .04, 'triangle', .06),
+  yawn:  () => tone(420, .7, 'sine', .08, -220),
+  splash:() => { for (let i = 0; i < 8; i++) tone(rand(1300, 2600), .05, 'sine', .035, -500, i * .06); },
+  talk:  () => { for (let i = 0; i < 3; i++) tone(rand(480, 780), .06, 'triangle', .06, rand(-120, 120), i * .07); },
+  song:  () => [[523,.2],[659,.2],[784,.2],[659,.2],[698,.3],[587,.3],[523,.45]].reduce((t,[f,d])=>{ tone(f, d, 'triangle', .1, 0, t); return t + d; }, 0),
+};
+
+/* ---------------- elementos ---------------- */
+const app = $('#app'), scene = $('#scene'), petSvg = $('#pet'), petBox = $('#petBox'), petWrap = $('#petWrap');
+
+/* ---------------- expressões ---------------- */
+const MOUTH = {
+  smile:{d:'M84 148 Q100 164 116 148', fill:'none'},
+  grin:{d:'M80 144 Q100 178 120 144 Z', fill:'#5b2333'},
+  sad:{d:'M86 160 Q100 147 114 160', fill:'none'},
+  flat:{d:'M90 154 L110 154', fill:'none'},
+  o:{d:'M92 154 A8 9 0 1 0 108 154 A8 9 0 1 0 92 154 Z', fill:'#5b2333'},
+  open:{d:'M84 143 Q100 182 116 143 Q100 135 84 143 Z', fill:'#5b2333'},
+  chew:{d:'M88 152 Q100 160 112 152', fill:'none'},
+  wavy:{d:'M82 152 Q88 145 94 152 Q100 159 106 152 Q112 145 118 152', fill:'none'},
+};
+const EXPR = {
+  happy:{eyes:'open', mouth:'smile'}, laugh:{eyes:'happy', mouth:'grin', tongue:1},
+  sad:{eyes:'open', mouth:'sad', brows:1}, sleepy:{eyes:'sleepy', mouth:'flat'},
+  sleep:{eyes:'closed', mouth:'o'}, open:{eyes:'open', mouth:'open', tongue:1},
+  chew:{eyes:'happy', mouth:'chew'}, full:{eyes:'squeeze', mouth:'flat'},
+  spicy:{eyes:'squeeze', mouth:'wavy'}, love:{eyes:'happy', mouth:'smile', blush:1},
+  wow:{eyes:'open', mouth:'o'}, yuck:{eyes:'squeeze', mouth:'wavy', brows:1},
+};
+let exprLock = false, exprTimer = 0;
+function applyExpr(name){
+  const e = EXPR[name] || EXPR.happy, m = MOUTH[e.mouth], mp = $('#mouth');
+  petSvg.dataset.eyes = e.eyes; mp.setAttribute('d', m.d); mp.setAttribute('fill', m.fill);
+  $('#tongue').style.display = e.tongue ? '' : 'none';
+  $('#brows').style.display = e.brows ? '' : 'none';
+  petSvg.classList.toggle('blush', !!e.blush);
+}
+function setExpr(name, ms = 1200){
+  exprLock = true; applyExpr(name); clearTimeout(exprTimer);
+  exprTimer = setTimeout(() => { exprLock = false; applyExpr(baseExpr()); }, ms);
+}
+function baseExpr(){
+  if (S.sleeping) return 'sleep';
+  if (S.energy < 20) return 'sleepy';
+  if (Math.min(S.hunger, S.fun, S.hygiene) < 20) return 'sad';
+  return 'happy';
+}
+function anim(name){
+  petBox.classList.remove('a-jump','a-dance','a-shake','a-wiggle','a-squish');
+  void petBox.offsetWidth; petBox.classList.add('a-' + name);
+}
+petBox.addEventListener('animationend', () => petBox.classList.remove('a-jump','a-dance','a-shake','a-wiggle','a-squish'));
+
+(function blinkLoop(){
+  setTimeout(() => {
+    if (petSvg.dataset.eyes === 'open' || petSvg.dataset.eyes === 'sleepy') { petSvg.classList.add('blink'); setTimeout(() => petSvg.classList.remove('blink'), 130); }
+    blinkLoop();
+  }, rand(1800, 4800));
+})();
+
+// os olhinhos seguem o dedo
+let lookX = null, lookY = null;
+function updatePupils(){
+  const r = petSvg.getBoundingClientRect(), sc = r.width / 200;
+  [['#pL', 72, 115], ['#pR', 128, 115]].forEach(([id, cx, cy]) => {
+    let dx = 0, dy = 0;
+    if (lookX !== null) {
+      const ex = r.left + cx * sc, ey = r.top + cy * sc, ang = Math.atan2(lookY - ey, lookX - ex);
+      const k = Math.min(1, Math.hypot(lookX - ex, lookY - ey) / 110);
+      dx = Math.cos(ang) * 6 * k; dy = Math.sin(ang) * 7 * k;
+    }
+    $(id).setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
+  });
+}
+document.addEventListener('pointermove', e => { lookX = e.clientX; lookY = e.clientY; updatePupils(); }, {passive:true});
+document.addEventListener('pointerdown', e => { lookX = e.clientX; lookY = e.clientY; updatePupils(); }, {passive:true});
+
+/* ---------------- falas e efeitos ---------------- */
+let speechT = 0;
+function say(text, ms){
+  const el = $('#speech');
+  const short = app.classList.contains('chatting') && text.length > 90 ? text.slice(0, 88).trim() + '…' : text;
+  el.textContent = short; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
+  clearTimeout(speechT); speechT = setTimeout(() => el.classList.add('hidden'), ms || Math.min(7000, 1900 + text.length * 55));
+  SFX.talk();
+}
+function fx(emoji, x, y, cls = 'up', size = 26, extra = {}){
+  const layer = $('#fxLayer'), r = layer.getBoundingClientRect(), el = document.createElement('span');
+  el.className = 'fx ' + cls; el.textContent = emoji;
+  el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top) + 'px'; el.style.fontSize = size + 'px';
+  el.style.setProperty('--dx', (extra.dx ?? rand(-40, 40)) + 'px'); el.style.setProperty('--dy', (extra.dy ?? rand(-80, 20)) + 'px');
+  layer.appendChild(el); setTimeout(() => el.remove(), 2500);
+}
+function petPoint(px, py){ // ponto do bichinho em coordenadas de tela (px,py em unidades do desenho)
+  const r = petSvg.getBoundingClientRect();
+  return {x: r.left + px / 200 * r.width, y: r.top + py / 215 * r.height};
+}
+function mouthPoint(){ const r = $('#mouth').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }
+function overPet(x, y){
+  const r = petBox.getBoundingClientRect(), ix = r.width * .1, iy = r.height * .16;
+  return x > r.left + ix && x < r.right - ix && y > r.top + iy && y < r.bottom;
+}
+function hearts(n = 5){ const c = petPoint(100, 90); for (let i = 0; i < n; i++) setTimeout(() => fx(pick(['💚','💖','💕']), c.x + rand(-60, 60), c.y + rand(-20, 30), 'up', rand(20, 32)), i * 90); }
+function sparkles(n = 8){ const c = petPoint(100, 120); for (let i = 0; i < n; i++) fx(pick(['✨','⭐','💫']), c.x, c.y, 'burst', rand(18, 30), {dx: rand(-120, 120), dy: rand(-130, 60)}); }
+function confetti(){ const r = scene.getBoundingClientRect(); for (let i = 0; i < 26; i++) setTimeout(() => fx(pick(['🎉','🎊','⭐','✨','🌟']), r.left + rand(10, r.width - 10), r.top + rand(r.height * .2, r.height * .7), 'burst', rand(18, 32), {dx: rand(-60, 60), dy: rand(-120, -20)}), i * 30); }
+
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------------- progresso ---------------- */
+function addXP(n){
+  S.xp += n; let up = false;
+  while (S.xp >= needXP(S.level)) { S.xp -= needXP(S.level); S.level++; S.coins += 20; up = true; }
+  if (up) {
+    SFX.level(); confetti(); anim('jump'); setExpr('laugh', 1800);
+    setTimeout(() => say(`Subi pro nível ${S.level}! 🎉 Tô crescendo!`), 300);
+    toast(`🎉 Nível ${S.level}! +20 🪙`);
+  }
+  render();
+}
+function reward({coins = 0, fun = 0, xp = 0, energy = 0}){
+  S.coins += coins; S.fun = clamp(S.fun + fun); S.energy = clamp(S.energy - energy);
+  if (coins) SFX.coin();
+  addXP(xp); save();
+}
+
+/* ---------------- desenho do estado ---------------- */
+const NEED = {
+  hunger:{e:'🍔', lines:['Tô com fome... 🍔','Minha barriga tá roncando! 🥺','Tem algo gostoso aí? 🍕']},
+  energy:{e:'😴', lines:['Tô com soninho... 😪','Me leva pra cama? 🛏️']},
+  fun:{e:'🎮', lines:['Tô entediado... bora jogar? 🎮','Brinca comigo! 🥺']},
+  hygiene:{e:'🛁', lines:['Acho que tô fedidinho... 🫣','Preciso de um banho! 🛁']},
+};
+function lowest(){ let k = 'hunger'; for (const s of STATS) if (S[s] < S[k]) k = s; return k; }
+function render(){
+  for (const k of STATS) {
+    const ring = $(`.stat[data-stat=${k}] .ring`), v = Math.round(S[k]);
+    ring.style.setProperty('--v', v);
+    ring.style.setProperty('--c', v > 60 ? 'var(--good)' : v > 30 ? 'var(--warn)' : 'var(--bad)');
+    ring.classList.toggle('low', v <= 15);
+    ring.parentElement.title = v + '%';
+  }
+  $('#coins').textContent = S.coins; $('#lvl').textContent = S.level; $('#petName').textContent = S.name;
+  $('#xpBar').style.width = Math.min(100, S.xp / needXP(S.level) * 100) + '%';
+  const dots = {kitchen: S.hunger < 30, bath: S.hygiene < 30, bedroom: S.energy < 30 && !S.sleeping, play: S.fun < 30};
+  $$('#nav button').forEach(b => b.querySelector('.dot').classList.toggle('show', !!dots[b.dataset.room]));
+  $('#dirt').setAttribute('opacity', clamp((55 - S.hygiene) / 45, 0, 1).toFixed(2));
+  $('#flies').classList.toggle('hidden', S.hygiene >= 22 || S.sleeping);
+  const low = lowest(), th = $('#thought');
+  if (!S.sleeping && S[low] < 25) { th.textContent = NEED[low].e; th.classList.remove('hidden'); } else th.classList.add('hidden');
+  if (!exprLock) applyExpr(baseExpr());
+  petWrap.style.setProperty('--grow', (0.88 + Math.min(S.level - 1, 10) * 0.022).toFixed(3));
+  document.title = `${S.name} — Bichinho Virtual`;
+  $('#bestCatch').textContent = 'Recorde: ' + (S.best.catch || 0);
+  $('#bestMem').textContent = S.best.mem ? `Recorde: ${S.best.mem} jogadas` : 'Ache os pares';
+  $('#chatInput').placeholder = `Fala com o ${S.name}...`;
+}
+function applyLook(){
+  const s = SKINS.find(x => x.id === S.skin) || SKINS[0], st = petSvg.style;
+  st.setProperty('--pet-main', s.main); st.setProperty('--pet-light', s.light); st.setProperty('--pet-dark', s.dark);
+  const h = HATS.find(x => x.id === S.hat) || HATS[0];
+  $('#hat').textContent = h.e; $('#sprout').style.display = h.e ? 'none' : '';
+}
+function updateSky(){
+  const h = new Date().getHours();
+  scene.classList.remove('sky-day', 'sky-dusk', 'sky-night');
+  scene.classList.add(h >= 6 && h < 17 ? 'sky-day' : h >= 17 && h < 19 ? 'sky-dusk' : 'sky-night');
+}
+
+/* ---------------- relógio do jogo ---------------- */
+let lastTick = Date.now();
+function tick(){
+  const now = Date.now(), dm = (now - lastTick) / 60000; lastTick = now;
+  if (dm > 2) catchUp(dm);
+  else if (S.sleeping) {
+    S.energy = clamp(S.energy + dm * 42);
+    for (const k of ['hunger','fun','hygiene']) S[k] = clamp(S[k] - RATE[k] * dm * .4);
+    if (S.energy >= 100) wakeUp(true);
+  } else for (const k of STATS) S[k] = clamp(S[k] - RATE[k] * dm * (k === 'fun' && S.hunger < 15 ? 2 : 1));
+  render();
+}
+
+/* ---------------- cômodos ---------------- */
+function setRoom(room){
+  if (S.sleeping && room !== 'bedroom') wakeUp(false);
+  S.room = room; scene.dataset.room = room;
+  $('#roomDecor').innerHTML = ROOMS[room].decor; $('#roomLabel').textContent = ROOMS[room].label;
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.room === room));
+  $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.room === room));
+  app.classList.toggle('chatting', room === 'chat');
+  if (room !== 'bath') $('#bubbleLayer').innerHTML = '';
+  if (room === 'kitchen') renderFood();
+  if (room === 'bedroom') updateLamp();
+  if (room === 'chat') { if (!S.chat.length) addMsg('pet', `Oi! Eu sou o ${S.name} 🌱 Fala comigo!`); setTimeout(() => { const l = $('#chatLog'); l.scrollTop = l.scrollHeight; }, 320); }
+  setTimeout(updatePupils, 320);
+}
+$$('#nav button').forEach(b => b.addEventListener('click', () => { ac(); SFX.click(); setRoom(b.dataset.room); }));
+
+/* ---------------- arrastar coisas (comida, sabonete) ---------------- */
+function draggable(el, {emoji, canStart, onMove, onDrop, onTap}){
+  let st = null;
+  el.addEventListener('pointerdown', e => {
+    ac(); if (canStart && !canStart()) return;
+    st = {x: e.clientX, y: e.clientY, drag: false, ghost: null, dist: 0, lx: e.clientX, ly: e.clientY};
+    el.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!st) return;
+    if (!st.drag && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) {
+      st.drag = true; el.classList.add('dragging');
+      st.ghost = document.createElement('div'); st.ghost.className = 'ghost'; st.ghost.textContent = emoji(); document.body.appendChild(st.ghost);
+    }
+    if (st.drag) {
+      st.ghost.style.left = e.clientX + 'px'; st.ghost.style.top = e.clientY + 'px';
+      st.dist += Math.hypot(e.clientX - st.lx, e.clientY - st.ly); st.lx = e.clientX; st.ly = e.clientY;
+      onMove && onMove(e, st);
+    }
+  });
+  const end = (e, cancel) => {
+    if (!st) return; const s = st; st = null; el.classList.remove('dragging');
+    if (s.drag) {
+      const used = !cancel && onDrop && onDrop(e, s);
+      const g = s.ghost;
+      if (used) { const m = mouthPoint(); g.style.left = m.x + 'px'; g.style.top = m.y + 'px'; }
+      g.classList.add('gone'); setTimeout(() => g.remove(), 250);
+    } else if (!cancel && onTap) onTap(e);
+  };
+  el.addEventListener('pointerup', e => end(e, false));
+  el.addEventListener('pointercancel', e => end(e, true));
+}
+
+/* ---------------- cozinha ---------------- */
+let foodIdx = Math.max(0, FOODS.findIndex(f => (S.inv[f.id] || 0) > 0));
+function renderFood(){
+  const f = FOODS[foodIdx], q = S.inv[f.id] || 0;
+  $('#foodItem').textContent = f.e; $('#foodItem').classList.toggle('empty', q === 0);
+  $('#foodName').textContent = f.n;
+  $('#foodQty').innerHTML = q > 0 ? `x${q}` : `<button class="btn small buy" id="buyOne">🪙 ${f.price}</button>`;
+  const b = $('#buyOne'); if (b) b.onclick = () => buyFood(f);
+}
+$('#foodPrev').onclick = () => { SFX.click(); foodIdx = (foodIdx + FOODS.length - 1) % FOODS.length; renderFood(); };
+$('#foodNext').onclick = () => { SFX.click(); foodIdx = (foodIdx + 1) % FOODS.length; renderFood(); };
+function buyFood(f, silent){
+  if (S.coins < f.price) { SFX.bad(); toast('Moedas insuficientes! Ganhe mais nos jogos 🎮'); return false; }
+  S.coins -= f.price; S.inv[f.id] = (S.inv[f.id] || 0) + 1; SFX.coin();
+  if (!silent) toast(`Comprou ${f.e} ${f.n}!`);
+  renderFood(); render(); save(); return true;
+}
+function canEat(){
+  if (S.sleeping) { say('Zzz... 💤'); return false; }
+  if (S.hunger >= 97) { setExpr('full', 1300); anim('shake'); say(pick(['Tô cheio! 😵','Não cabe mais nada!','Barriga lotada! 🫃'])); return false; }
+  return true;
+}
+function feed(f){
+  if (!(S.inv[f.id] > 0) || !canEat()) return false;
+  S.inv[f.id]--; S.hunger = clamp(S.hunger + f.hunger);
+  if (f.fun) S.fun = clamp(S.fun + f.fun); if (f.energy) S.energy = clamp(S.energy + f.energy);
+  S.eaten[f.id] = (S.eaten[f.id] || 0) + 1;
+  eatAnim(f); addXP(3); renderFood(); save(); return true;
+}
+async function eatAnim(f){
+  exprLock = true; clearTimeout(exprTimer); anim('squish');
+  const m = mouthPoint();
+  for (const s of ['open','chew','open','chew','open','chew']) {
+    applyExpr(s);
+    if (s === 'chew') { SFX.chomp(); for (let i = 0; i < 2; i++) fx(f.e, m.x + rand(-14, 14), m.y + 6, 'fall', 12); }
+    await wait(150);
+  }
+  const full = S.hunger >= 97 ? ' Tô cheinho!' : '';
+  if (f.id === 'pimenta') {
+    petSvg.classList.add('spicy'); setExpr('spicy', 2000); anim('shake');
+    for (let i = 0; i < 6; i++) setTimeout(() => fx('🔥', m.x, m.y, 'burst', 24, {dx: rand(-30, 30), dy: rand(-90, -30)}), i * 110);
+    say('ARDEEEU! 🔥🔥🔥'); setTimeout(() => { petSvg.classList.remove('spicy'); say('...mas foi divertido! 😆'); }, 2000);
+  } else if (f.id === 'brocolis') { setExpr('yuck', 1500); say('Eca... mas é saudável, né? 😖' + full); }
+  else if (f.id === 'cafe') { setExpr('wow', 1200); anim('shake'); say('Tô ligadão! ⚡⚡' + full); }
+  else if (f.id === 'sorvete') { setExpr('laugh', 1400); say('Geladinho! 🥶😋' + full); }
+  else { setExpr('laugh', 1400); say(pick(['Nhom nhom! 😋','Delícia!',`Amo ${f.n.toLowerCase()}!`,'Hmmm, que gostoso!','Mais, mais!']) + full); }
+}
+draggable($('#foodItem'), {
+  emoji: () => FOODS[foodIdx].e,
+  canStart: () => (S.inv[FOODS[foodIdx].id] || 0) > 0,
+  onMove: (e) => {
+    const m = mouthPoint();
+    if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < 90 && !S.sleeping) setExpr('open', 350);
+    else if (overPet(e.clientX, e.clientY) && !S.sleeping) setExpr('wow', 350);
+  },
+  onDrop: (e) => overPet(e.clientX, e.clientY) || Math.hypot(e.clientX - mouthPoint().x, e.clientY - mouthPoint().y) < 90 ? feed(FOODS[foodIdx]) : false,
+  onTap: () => {
+    const f = FOODS[foodIdx];
+    if (!(S.inv[f.id] > 0)) return buyFood(f);
+    if (!canEat()) return;
+    const from = $('#foodItem').getBoundingClientRect(), g = document.createElement('div');
+    g.className = 'ghost'; g.textContent = f.e; g.style.left = (from.left + from.width / 2) + 'px'; g.style.top = (from.top + from.height / 2) + 'px';
+    document.body.appendChild(g); applyExpr('open'); exprLock = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const m = mouthPoint(); g.classList.add('fly'); g.style.left = m.x + 'px'; g.style.top = m.y + 'px'; g.style.transform = 'translate(-50%,-50%) scale(.45)'; }));
+    setTimeout(() => { g.remove(); exprLock = false; feed(f); }, 440);
+  },
+});
+$('#shopBtn').onclick = () => openShop('food');
+
+/* ---------------- banho ---------------- */
+let scrubTalk = 0;
+draggable($('#soap'), {
+  emoji: () => '🧼',
+  canStart: () => { if (S.sleeping) { say('Zzz...'); return false; } return true; },
+  onMove: (e, st) => {
+    if (!overPet(e.clientX, e.clientY)) return;
+    if (st.dist < 14) return; st.dist = 0;
+    S.hygiene = clamp(S.hygiene + 0.9); setExpr('laugh', 500);
+    const layer = $('#bubbleLayer');
+    if (layer.children.length < 45) {
+      const r = layer.getBoundingClientRect(), b = document.createElement('span'), sz = rand(14, 36);
+      b.className = 'bubble'; b.style.width = b.style.height = sz + 'px';
+      b.style.left = (e.clientX - r.left + rand(-12, 12)) + 'px'; b.style.top = (e.clientY - r.top + rand(-12, 12)) + 'px';
+      layer.appendChild(b);
+      if (layer.children.length % 3 === 0) SFX.pop();
+    }
+    if (Date.now() - scrubTalk > 5000) { scrubTalk = Date.now(); say(pick(['Hihi, faz cosquinha! 🫧','Esfrega mais! 🧼','Que cheirinho bom!'])); }
+    render();
+  },
+  onTap: () => say('Arrasta o sabonete em mim! 🧼'),
+});
+$('#showerBtn').onclick = () => {
+  ac(); if (S.sleeping) return;
+  const sh = $('#shower'); if (sh.classList.contains('on')) return;
+  sh.innerHTML = ''; for (let i = 0; i < 40; i++) { const d = document.createElement('i'); d.style.left = rand(15, 85) + '%'; d.style.animationDelay = rand(0, .6) + 's'; sh.appendChild(d); }
+  sh.classList.add('on'); SFX.splash(); setTimeout(SFX.splash, 500); setTimeout(SFX.splash, 1000);
+  const bubbles = [...$('#bubbleLayer').children], n = bubbles.length;
+  bubbles.forEach((b, i) => setTimeout(() => { b.classList.add('popping'); setTimeout(() => b.remove(), 260); }, 200 + i * 25));
+  setExpr('laugh', 1800);
+  setTimeout(() => {
+    sh.classList.remove('on'); sh.innerHTML = '';
+    S.hygiene = clamp(S.hygiene + (n > 0 ? 6 + n * .3 : 3)); addXP(n > 0 ? 3 : 1);
+    if (S.hygiene >= 98) { sparkles(10); say('Tô brilhando! ✨'); } else if (n === 0) say('Faltou o sabonete! 🧼'); else say('Ahhh, fresquinho! 🚿');
+    render(); save();
+  }, 1700);
+};
+
+/* ---------------- quarto ---------------- */
+let zzzTimer = 0;
+function updateLamp(){
+  scene.classList.toggle('dark', S.sleeping);
+  $('#lampTxt').textContent = S.sleeping ? 'Acender a luz' : 'Apagar a luz';
+  clearInterval(zzzTimer);
+  if (S.sleeping) zzzTimer = setInterval(() => { const p = petPoint(150, 60); fx(pick(['z','Z','z']), p.x, p.y, 'zz', rand(18, 30)); }, 1100);
+}
+function goSleep(){
+  if (S.energy >= 95) { anim('shake'); say('Mas eu não tô com sono! 😝'); return; }
+  S.sleeping = true; updateLamp(); applyExpr('sleep'); exprLock = false; SFX.yawn();
+  $('#speech').classList.add('hidden'); render(); save();
+}
+function wakeUp(auto){
+  if (!S.sleeping) return;
+  S.sleeping = false; updateLamp(); render(); save();
+  setExpr('wow', 900); anim('jump');
+  say(auto ? 'Dormi que nem um anjinho! ☀️' : pick(['Bom dia! ☀️','Aaah... acordei! 🥱','Ué, já é de manhã?']));
+}
+$('#lampBtn').onclick = () => { ac(); SFX.click(); S.sleeping ? wakeUp(false) : goSleep(); };
+
+/* ---------------- carinho e cócegas ---------------- */
+let pd = null, tickles = [], lastPetTalk = 0;
+petBox.addEventListener('pointerdown', e => { ac(); pd = {x: e.clientX, y: e.clientY, total: 0, acc: 0, lx: e.clientX, ly: e.clientY}; petBox.setPointerCapture(e.pointerId); });
+petBox.addEventListener('pointermove', e => {
+  if (!pd) return;
+  const d = Math.hypot(e.clientX - pd.lx, e.clientY - pd.ly); pd.lx = e.clientX; pd.ly = e.clientY; pd.total += d; pd.acc += d;
+  if (pd.acc > 45 && !S.sleeping) {
+    pd.acc = 0; S.fun = clamp(S.fun + .7); setExpr('love', 900);
+    fx(pick(['💚','💖','💕']), e.clientX, e.clientY - 20, 'up', rand(18, 28));
+    if (Date.now() - lastPetTalk > 6000) { lastPetTalk = Date.now(); say(pick(['Que carinho bom! 🥰','Mais! Mais! 💚','Hmmm... 😌'])); }
+    render();
+  }
+});
+petBox.addEventListener('pointerup', e => { if (pd && pd.total < 12) tickle(e); pd = null; });
+petBox.addEventListener('pointercancel', () => pd = null);
+function tickle(e){
+  if (S.sleeping) { anim('squish'); say(pick(['Zzz... só mais 5 minutinhos... 😴','Mmmh... 💤','Zzz... pizza... 🍕'])); return; }
+  const now = Date.now(); tickles = tickles.filter(t => now - t < 2500); tickles.push(now);
+  if (tickles.length <= 6) S.fun = clamp(S.fun + 2);
+  setExpr('laugh', 900); SFX.giggle(); anim('wiggle');
+  fx(pick(['😆','✨','💛']), e.clientX, e.clientY - 10, 'up', 22);
+  if (tickles.length === 5) say('Hahaha para!! 🤣');
+  else if (tickles.length === 1 && Math.random() < .5) say(pick(['Hihihi!','Cócegas não! 🤭','Hehe! 😆','Ei! 😄']));
+  if (tickles.length <= 3) addXP(1); else render();
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------------- minijogos ---------------- */
+const game = {stop: null};
+function canPlay(){
+  if (S.sleeping) { say('Zzz...'); return false; }
+  if (S.energy < 10) { setExpr('sleepy', 1500); say('Tô cansado demais pra brincar... 😪 Me põe pra dormir?'); toast('Pouca energia! Leve ele pro quarto 🛏️'); return false; }
+  if (S.hunger < 6) { setExpr('sad', 1500); say('Tô com fome demais pra brincar! 🍔'); return false; }
+  return true;
+}
+function openGame(title, html){
+  if (game.stop) game.stop(); game.stop = null;
+  $('#gameTitle').textContent = title; $('#gameBody').innerHTML = html; $('#game').classList.remove('hidden');
+}
+function closeGame(){ if (game.stop) game.stop(); game.stop = null; $('#game').classList.add('hidden'); $('#gameBody').innerHTML = ''; render(); }
+$('#gameClose').onclick = () => { SFX.click(); closeGame(); };
+function showResult({icon, title, lines, again}){
+  if (game.stop) game.stop(); game.stop = null;
+  $('#gameBody').innerHTML = `<div class="result"><div class="r-icon">${icon}</div><h2>${esc(title)}</h2>${lines.map(l => `<p>${l}</p>`).join('')}<div class="r-btns"><button class="btn" id="rBack">Voltar</button><button class="btn primary" id="rAgain">Jogar de novo</button></div></div>`;
+  $('#rBack').onclick = () => { closeGame(); setExpr('laugh', 1500); say(pick(['Foi muito divertido! 😄','Bora de novo depois! 🎮','Adorei brincar com você! 💚'])); };
+  $('#rAgain').onclick = () => { if (canPlay()) again(); else closeGame(); };
+}
+
+// 1) Pega-Fruta
+function startCatch(){
+  if (!canPlay()) return;
+  openGame('🍓 Pega-Fruta', `<div class="hud"><span>⭐ <b id="cScore">0</b></span><span id="cLives">❤️❤️❤️</span></div><canvas id="cv"></canvas><div class="game-tip" id="cTip">Arraste pra pegar as frutas 🍎<br>e fuja das bombas 💣</div>`);
+  const cv = $('#cv'), ctx = cv.getContext('2d'), skin = SKINS.find(x => x.id === S.skin) || SKINS[0];
+  let W = 0, H = 0;
+  const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size();
+  const G = {x: W / 2, tx: W / 2, items: [], score: 0, lives: 3, t: 0, spawn: .6, run: true, last: performance.now(), hit: 0, mouth: 0};
+  const onResize = () => size(); window.addEventListener('resize', onResize);
+  const onKey = e => { if (e.key === 'ArrowLeft') G.tx -= 60; if (e.key === 'ArrowRight') G.tx += 60; };
+  window.addEventListener('keydown', onKey);
+  game.stop = () => { G.run = false; window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
+  const setX = e => { G.tx = e.clientX - cv.getBoundingClientRect().left; const t = $('#cTip'); if (t) t.remove(); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); setX(e); });
+  cv.addEventListener('pointermove', setX);
+  const FR = ['🍎','🍌','🍓','🍉','🍇','🍒','🍊','🍐'];
+  function drawPlayer(x, y, r){
+    ctx.save(); ctx.translate(x, y);
+    if (G.hit > 0 && Math.floor(G.hit * 20) % 2) ctx.globalAlpha = .4;
+    ctx.fillStyle = '#0000001f'; ctx.beginPath(); ctx.ellipse(0, r * .95, r * .9, r * .2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3f9a4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -r * .9); ctx.quadraticCurveTo(-3, -r * 1.2, 0, -r * 1.4); ctx.stroke();
+    ctx.fillStyle = '#6cc96f'; ctx.beginPath(); ctx.ellipse(-r * .25, -r * 1.42, r * .28, r * .13, -.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * .27, -r * 1.45, r * .3, r * .13, .4, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r * 1.2); g.addColorStop(0, skin.light); g.addColorStop(1, skin.main);
+    ctx.fillStyle = g; ctx.strokeStyle = skin.dark; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.05, r * .95, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; [-.35, .35].forEach(ex => { ctx.beginPath(); ctx.ellipse(ex * r, -r * .15, r * .19, r * .23, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#2c2540'; [-.35, .35].forEach(ex => { ctx.beginPath(); ctx.arc(ex * r, -r * .3 + r * .1, r * .11, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#5b2333'; ctx.strokeStyle = '#2c2540'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    if (G.mouth > 0) { ctx.beginPath(); ctx.ellipse(0, r * .35, r * .2, r * .2, 0, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(0, r * .2, r * .2, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
+    ctx.restore();
+  }
+  function loop(now){
+    if (!G.run) return;
+    const dt = Math.min(.05, (now - G.last) / 1000); G.last = now; G.t += dt;
+    const lvl = 1 + G.t / 18, pr = Math.max(26, Math.min(44, W * .08)), py = H - pr * 1.3;
+    G.spawn -= dt;
+    if (G.spawn <= 0) {
+      G.spawn = Math.max(.3, .85 / lvl);
+      const r = Math.random(), kind = r < .07 ? 'star' : r < .26 ? 'bomb' : 'fruit';
+      G.items.push({x: rand(22, W - 22), y: -24, vy: rand(150, 210) * Math.min(2.3, lvl) * Math.max(.8, H / 640), kind, e: kind === 'star' ? '⭐' : kind === 'bomb' ? '💣' : pick(FR), rot: rand(-2, 2), a: 0});
+    }
+    G.tx = clamp(G.tx, pr, W - pr); G.x += (G.tx - G.x) * Math.min(1, dt * 14);
+    for (const it of G.items) {
+      it.y += it.vy * dt; it.a += it.rot * dt;
+      if (!it.dead && it.y > py - pr * 1.1 && it.y < py + pr * .6 && Math.abs(it.x - G.x) < pr * 1.15) {
+        it.dead = true;
+        if (it.kind === 'bomb') { G.lives--; G.hit = .6; SFX.bad(); if (navigator.vibrate) navigator.vibrate(80); }
+        else { G.score += it.kind === 'star' ? 5 : 1; G.mouth = .18; it.kind === 'star' ? SFX.coin() : SFX.pop(); }
+      }
+    }
+    G.items = G.items.filter(it => !it.dead && it.y < H + 40);
+    G.hit = Math.max(0, G.hit - dt); G.mouth = Math.max(0, G.mouth - dt);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '34px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    for (const it of G.items) { ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); ctx.fillText(it.e, 0, 0); ctx.restore(); }
+    drawPlayer(G.x, py, pr);
+    $('#cScore').textContent = G.score; $('#cLives').textContent = '❤️'.repeat(Math.max(0, G.lives)) + '🖤'.repeat(3 - Math.max(0, G.lives));
+    if (G.lives <= 0) { G.run = false; setTimeout(() => endCatch(G.score), 450); return; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+function endCatch(score){
+  if ($('#game').classList.contains('hidden')) return;
+  const rec = score > (S.best.catch || 0); if (rec) S.best.catch = score;
+  const coins = score; reward({coins, fun: Math.min(35, 8 + score), xp: 3 + Math.ceil(score / 2), energy: 10});
+  showResult({icon: rec && score > 0 ? '🏆' : '🍓', title: rec && score > 0 ? 'Novo recorde!' : 'Fim de jogo!', lines: [`Pontos: ${score}`, `+${coins} 🪙`], again: startCatch});
+}
+
+// 2) Jokenpô (pedra, papel, tesoura)
+function startPPT(){
+  if (!canPlay()) return;
+  const N = {pedra:'✊', papel:'✋', tesoura:'✌️'}, beats = {pedra:'tesoura', papel:'pedra', tesoura:'papel'};
+  let you = 0, them = 0, busy = false;
+  openGame('✊ Jokenpô', `<div class="ppt">
+    <div class="ppt-score"><div><small>Você</small><b id="pY">0</b></div><div class="ppt-goal">Quem fizer 3<br>ganha!</div><div><small>${esc(S.name)}</small><b id="pP">0</b></div></div>
+    <div class="ppt-arena"><div class="hand" id="hY">✊</div><div class="vs">VS</div><div class="hand flip" id="hP">✊</div></div>
+    <div class="ppt-msg" id="pMsg">Escolha sua jogada!</div>
+    <div class="ppt-choices">${Object.keys(N).map(k => `<button data-c="${k}">${N[k]}<small>${cap(k)}</small></button>`).join('')}</div></div>`);
+  game.stop = () => { busy = true; };
+  $$('.ppt-choices button').forEach(b => b.onclick = async () => {
+    if (busy) return; busy = true;
+    const c = b.dataset.c, p = pick(Object.keys(N)), hY = $('#hY'), hP = $('#hP');
+    hY.textContent = hP.textContent = '✊'; hY.classList.add('shakeH'); hP.classList.add('shakeH');
+    $('#pMsg').textContent = 'Jo... ken... pô!'; SFX.click(); setTimeout(SFX.click, 300); setTimeout(SFX.click, 600);
+    await wait(920); if (!$('#hY')) return;
+    hY.classList.remove('shakeH'); hP.classList.remove('shakeH'); hY.textContent = N[c]; hP.textContent = N[p];
+    let msg;
+    if (c === p) msg = 'Empate! 🤝';
+    else if (beats[c] === p) { you++; msg = 'Ponto seu! 🎉'; SFX.pop(); }
+    else { them++; msg = `Ponto do ${S.name}! 😜`; SFX.giggle(); }
+    $('#pY').textContent = you; $('#pP').textContent = them; $('#pMsg').textContent = msg;
+    if (you >= 3 || them >= 3) {
+      await wait(900); if (!$('#hY')) return;
+      const win = you >= 3, coins = win ? 15 : 5;
+      reward({coins, fun: win ? 18 : 14, xp: win ? 8 : 5, energy: 6});
+      showResult({icon: win ? '🏆' : '😝', title: win ? 'Você venceu!' : `O ${S.name} venceu!`, lines: [`Placar: ${you} x ${them}`, `+${coins} 🪙`], again: startPPT});
+      return;
+    }
+    busy = false;
+  });
+}
+
+// 3) Memória
+function startMem(){
+  if (!canPlay()) return;
+  const set = shuffle(['🍎','🍕','🍩','🍉','🍦','🥕','🍔','🍣','🍫','🍌']).slice(0, 6), cards = shuffle([...set, ...set]);
+  let first = null, lock = false, moves = 0, found = 0;
+  openGame('🃏 Memória', `<div class="mem-hud"><span>Jogadas: <b id="mMoves">0</b></span><span>Pares: <b id="mPairs">0</b>/6</span></div>
+    <div class="mem-grid">${cards.map((e, i) => `<button class="card" data-i="${i}" aria-label="Carta"><span class="face back">🌱</span><span class="face front">${e}</span></button>`).join('')}</div>`);
+  $$('.card').forEach(c => c.onclick = () => {
+    if (lock || c.classList.contains('up')) return;
+    c.classList.add('up'); SFX.click();
+    if (!first) { first = c; return; }
+    moves++; $('#mMoves').textContent = moves;
+    const a = first, b = c; first = null;
+    if (cards[a.dataset.i] === cards[b.dataset.i]) {
+      a.classList.add('ok'); b.classList.add('ok'); found++; $('#mPairs').textContent = found; SFX.pop();
+      if (found === 6) setTimeout(() => {
+        if (!$('.mem-grid')) return;
+        const coins = clamp(30 - (moves - 6) * 2, 5, 30), rec = !S.best.mem || moves < S.best.mem; if (rec) S.best.mem = moves;
+        reward({coins, fun: 20, xp: 8, energy: 6});
+        showResult({icon: rec ? '🏆' : '🧠', title: rec ? 'Novo recorde!' : 'Achou todos!', lines: [`${moves} jogadas`, `+${coins} 🪙`], again: startMem});
+      }, 700);
+    } else { lock = true; setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); lock = false; }, 800); }
+  });
+}
+$('#gCatch').onclick = () => { ac(); SFX.click(); startCatch(); };
+$('#gPPT').onclick = () => { ac(); SFX.click(); startPPT(); };
+$('#gMem').onclick = () => { ac(); SFX.click(); startMem(); };
+
+/* ---------------- conversa ---------------- */
+const JOKES = [
+  'Por que a plantinha não foi atendida no hospital? Porque só tinha médico de plantão! 🌱',
+  'O que o tomate foi fazer no banco? Tirar extrato! 🍅',
+  'Por que o livro de matemática ficou triste? Porque tinha muitos problemas! 📚',
+  'O que o zero disse pro oito? Que cinto bonito! 😎',
+  'O que é um pontinho verde no canto da sala? Uma ervilha de castigo! 🟢',
+  'Por que o jacaré tirou o filho da escola? Porque ele réptil de ano! 🐊',
+  'Qual é o doce preferido do átomo? Pé-de-molécula! ⚛️',
+  'O que a vaca disse pro boi? Te amuuuuu! 🐮',
+  'Por que a galinha atravessou a rua? Pra chegar do outro lado, ué! 🐔',
+];
+const STORIES = [
+  'Era uma vez um broto que queria tocar as nuvens. Comeu tanta salada que cresceu, cresceu... e virou o broto mais alto do mundo! Fim 🌱☁️',
+  'Uma vez eu sonhei que a lua era um queijo. Dei uma mordida e acordei mordendo o travesseiro 😳',
+  'Ontem uma borboleta pousou na minha folhinha. A gente virou amiga e ela prometeu voltar na primavera 🦋',
+  'Sabia que eu nasci de uma sementinha? Um dia choveu, eu dei um bocejo e PLIM: brotei! 🌧️🌱',
+];
+const MAGIC = ['Com certeza! ✅','Acho que sim! 😊','Hmm... talvez 🤔','Pergunta de novo depois...','Acho que não 😅','Nem pensar! ❌','Minhas folhinhas dizem que sim 🌱','Sei lá, eu sou só um broto! 🤷'];
+const IDLE = ['Que dia bonito! ☀️','Me faz cócegas! 🤭','Sabia que eu sou meio planta? 🌱','Você é meu melhor amigo! 💚','Lá lá lá... 🎵','Bora conversar? Toca no 💬!','Tô pensando em pizza... 🍕','Hoje eu tô me sentindo fofo 😌'];
+const CHIPS = ['Oi! 👋','Como você tá?','Conta uma piada','Tá com fome?','Dança!','Canta uma música','Te amo 💚','Quanto é 7 x 8?','Conta uma história'];
+
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9?!+\-*/x.,\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function statusLine(){
+  const k = lowest();
+  if (S[k] > 60) return pick(['Tô ótimo! Feliz da vida 😄','Tô super bem! E você? 💚','Melhor impossível! 🌟']);
+  return {hunger:'Tô com fominha... me dá um lanche? 🍕', energy:'Tô morrendo de sono... 😪', fun:'Tô meio entediado... bora jogar? 🎮', hygiene:'Tô meio fedidinho... 🫣 me dá um banho?'}[k];
+}
+function brain(raw){
+  const t = norm(raw), nm = S.name, ow = S.owner;
+  const has = (...ws) => ws.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(t));
+  let m;
+  if (S.sleeping) return 'Zzz... 💤 (ele tá dormindo)';
+
+  if ((m = raw.match(/(?:vou te chamar de|te chamar de|seu nome agora (?:é|e)|seu nome vai ser|agora (?:você|voce|vc) se chama)\s+([A-Za-zÀ-ÖØ-öø-ÿ]{2,16})/i))) {
+    S.name = cap(m[1]); render(); hearts(4); anim('jump'); return `${S.name}? Amei meu nome novo! 😍`;
+  }
+  if ((m = raw.match(/(?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+([A-Za-zÀ-ÖØ-öø-ÿ]{2,20})/i))) {
+    S.owner = cap(m[1]); hearts(3); return `Prazer, ${S.owner}! Vou lembrar de você 💚`;
+  }
+  if (has('qual (e )?(o )?meu nome', 'quem sou eu', 'sabe meu nome', 'lembra (de )?mim', 'lembra meu nome'))
+    return ow ? `Você é ${ow}! Nunca vou esquecer 💚` : 'Ainda não sei... me conta? Fala "meu nome é ..." 😊';
+  if ((m = t.match(/(-?\d+(?:[.,]\d+)?)\s*(\+|-|\*|x|\/|vezes|mais|menos|dividido por)\s*(-?\d+(?:[.,]\d+)?)/))) {
+    const a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[3].replace(',', '.')), op = m[2];
+    if ((op === '/' || op === 'dividido por') && b === 0) { anim('shake'); return 'Dividir por zero?! Meu cérebro de broto explodiu 🤯'; }
+    const r = op === '+' || op === 'mais' ? a + b : op === '-' || op === 'menos' ? a - b : op === '/' || op === 'dividido por' ? a / b : a * b;
+    const out = Number.isInteger(r) ? String(r) : r.toFixed(2).replace('.', ',').replace(/,?0+$/, '');
+    return pick([`Essa é fácil: ${out}! 🤓`, `Dá ${out}! Sou um broto inteligente 🧠`, `Hmm... ${out}! Acertei? 😄`]);
+  }
+  if ((m = raw.match(/^\s*(?:fala|diz|diga|fale|repete|repita)\s+(.{1,60})$/i)) && !/^(comigo|algo|alguma coisa|ai|aí)\b/i.test(m[1]))
+    { setExpr('laugh', 1000); return cap(m[1].replace(/[?!.]+$/, '')) + '! 😄'; }
+
+  if (has('te amo', 'amo voce', 'amo vc', 'te adoro', 'gosto de voce', 'gosto de vc', 'meu amor', 'te gosto')) {
+    S.fun = clamp(S.fun + 4); hearts(7); setExpr('love', 2200); anim('squish');
+    return pick(['Eu também te amo! 💚💚','Own... você é o melhor! 🥰','Meu coraçãozinho de broto ficou quentinho 💚']);
+  }
+  if (has('feio', 'feia', 'chato', 'chata', 'burro', 'burra', 'idiota', 'bobo', 'boba', 'besta', 'odeio', 'lixo', 'horrivel', 'otario', 'fedorento')) {
+    S.fun = clamp(S.fun - 5); setExpr('sad', 2800);
+    return pick(['Poxa... isso doeu 😢','Por que você tá sendo malvado comigo? 🥺','Hmpf! Fiquei triste 😞']);
+  }
+  if (has('lindo', 'linda', 'fofo', 'fofa', 'fofinho', 'bonito', 'bonita', 'legal', 'incrivel', 'perfeito', 'o melhor', 'gatinho', 'gracinha', 'demais')) {
+    setExpr('love', 2000); hearts(3); return pick(['Ai, para... assim eu fico vermelho ☺️','Você que é! 💚','Hihi, obrigado! 😊']);
+  }
+  if (has('desculpa', 'desculpe', 'perdao', 'foi mal')) { S.fun = clamp(S.fun + 3); setExpr('love', 1500); return 'Tá desculpado! Abraço de broto? 🤗'; }
+
+  const greet = has('oi', 'oii', 'oiii', 'ola', 'eai', 'e ai', 'opa', 'salve', 'hey', 'hello', 'bom dia', 'boa tarde', 'boa noite', 'iae');
+  const how = has('tudo bem', 'td bem', 'tudo bom', 'como (voce|vc) (esta|ta)', 'como vai', 'como (voce|vc) se sente', 'beleza', 'blz', 'tranquilo', 'suave');
+  if (greet || how) {
+    anim('jump');
+    const hi = greet ? pick([`Oiii${ow ? ', ' + ow : ''}! 👋`, 'Eaí! 😄', `Oi oi${ow ? ' ' + ow : ''}! Que bom te ver!`]) : '';
+    return (hi + ' ' + (how ? statusLine() : (Math.random() < .5 ? 'Bora brincar? 🎮' : 'Senti sua falta! 💚'))).trim();
+  }
+  if (has('(qual|como) (e )?(o )?seu nome', 'como (voce|vc) se chama', 'quem e voce', 'quem (voce|vc) e', 'seu nome'))
+    return `Eu sou o ${nm}! Um broto muito fofo 🌱`;
+  if (has('o que (voce|vc) e', 'que bicho', 'voce e um', 'vc e um', 'voce e uma planta'))
+    return 'Sou um broto! Meio planta, meio bichinho, 100% fofura 🌱';
+  if (has('quantos anos', 'sua idade', 'idade', 'quando (voce|vc) nasceu')) {
+    const d = Math.max(0, Math.floor((Date.now() - S.born) / 86400000));
+    return d === 0 ? `Nasci hoje! 🐣 E já tô no nível ${S.level}!` : `Nasci há ${d} dia${d > 1 ? 's' : ''}! E já tô no nível ${S.level} 💪`;
+  }
+  if (has('comida favorita', 'gosta de comer', 'prato favorito', 'comida preferida', 'o que (voce|vc) gosta')) {
+    const fav = Object.entries(S.eaten).sort((a, b) => b[1] - a[1])[0], f = fav ? FOODS.find(x => x.id === fav[0]) : null;
+    return f ? `Minha favorita é ${f.e} ${f.n.toLowerCase()}! Já comi ${fav[1]} vez${fav[1] > 1 ? 'es' : ''} 😋` : 'Acho que pizza! 🍕 Mas ainda tô experimentando tudo...';
+  }
+  if (has('fome', 'comer', 'comida', 'lanche', 'almoco', 'janta', 'faminto', 'barriga'))
+    return S.hunger < 40 ? 'SIM! Muita fome! Vai na 🍽️ cozinha e me dá algo? 🥺' : S.hunger > 85 ? 'Não, tô cheio! 😋' : 'Um petisco cairia bem... 🍪';
+  if (has('sono', 'dormir', 'cansado', 'cansada', 'nanar', 'cama', 'mimir'))
+    return S.energy < 35 ? 'Muito sono... me leva pro 🛏️ quarto e apaga a luz? 😪' : 'Nada de sono! Tô cheio de energia ⚡';
+  if (has('banho', 'sujo', 'suja', 'fedido', 'fedendo', 'cheiro', 'cheirinho', 'limpo', 'fedor'))
+    return S.hygiene < 45 ? 'Hmm... acho que preciso de um banho 🫣🛁' : 'Tô cheirosinho! Cheira aqui 🌸';
+  if (has('brincar', 'jogar', 'jogo', 'brincadeira', 'jogos'))
+    return 'Bora!! Vai na aba 🎮 Jogos que eu te espero lá! 😆';
+  if (has('piada', 'engracado', 'me faz rir', 'charada', 'piadinha')) { setExpr('laugh', 2500); setTimeout(SFX.giggle, 1200); return pick(JOKES); }
+  if (has('historia', 'era uma vez', 'conta algo', 'me conta uma')) return pick(STORIES);
+  if (has('canta', 'cantar', 'musica', 'cancao', 'cante')) {
+    SFX.song(); anim('wiggle'); const p = petPoint(150, 70); for (let i = 0; i < 5; i++) setTimeout(() => fx(pick(['🎵','🎶']), p.x, p.y, 'up', 24), i * 300);
+    return '🎵 Sou um broto, broto, broto... crescendo sem parar! 🎶';
+  }
+  if (has('danca', 'dancar', 'dance', 'requebra', 'rebola')) { anim('dance'); setExpr('laugh', 1400); return pick(['Olha meu passinho! 💃','Tunts tunts tunts! 🕺','Sou o rei da pista! 🪩']); }
+  if (has('pula', 'pular', 'salta', 'pulo')) { anim('jump'); return 'Boing! 🦘'; }
+  if (has('que horas', 'horas sao', 'hora e')) return `Agora são ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})} ⏰`;
+  if (has('que dia', 'data de hoje', 'dia e hoje')) return `Hoje é ${new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})} 📅`;
+  if (t.includes('obrigad') || has('valeu', 'vlw', 'brigado')) return pick(['De nada! 💚','Por nada! 😊','Sempre que precisar! 🌱']);
+  if (has('tchau', 'ate mais', 'ate logo', 'falou', 'bye', 'ate amanha')) { anim('wiggle'); return pick(['Tchau! Volta logo, tá? 👋','Até mais! Vou sentir saudade 🥺','Tchauzinho! 💚']); }
+  if (has('triste', 'chateado', 'chateada', 'chorando', 'chorar', 'deprimido', 'sozinho', 'sozinha')) { hearts(4); setExpr('love', 2000); return 'Ah não... vem cá, um abraço de broto 🤗 Quer jogar algo comigo pra animar?'; }
+  if (has('feliz', 'alegre', 'animado', 'animada', 'contente')) { anim('jump'); return 'Eba! Fico feliz junto! 🥳'; }
+  if (has('o que (voce|vc) (ta|esta) fazendo', 'fazendo o que', 'que (voce|vc) faz')) return pick(['Tô aqui pensando em pizza 🍕 e em você!','Crescendo um pouquinho 🌱','Esperando você brincar comigo! 🥺']);
+  if (has('moeda', 'moedas', 'dinheiro', 'rico', 'grana')) return `Tenho ${S.coins} moedinhas 🪙 Dá pra ganhar mais nos jogos!`;
+  if (has('nivel', 'level', 'xp')) return `Tô no nível ${S.level}! Faltam ${needXP(S.level) - S.xp} XP pro próximo 💪`;
+  if (has('cor favorita', 'cor preferida')) return `Verde, claro! 🌱 Mas a cor ${(SKINS.find(x => x.id === S.skin) || SKINS[0]).n.toLowerCase()} também é linda.`;
+  if (has('calor', 'frio', 'chovendo', 'chuva', 'tempo la fora')) return 'Aqui dentro tá sempre gostosinho! E aí fora? ☀️🌧️';
+  if (has('animal', 'cachorro', 'gato')) return 'Eu adoro bichinhos! Mas eu sou o mais fofo, né? 😏';
+  if (t.endsWith('?')) return pick(MAGIC);
+  return pick(['Hmm... não entendi, mas adoro conversar com você! 😊','Fala de novo? Meu cerebrozinho de broto é pequenininho 🌱',`Interessante! Me conta mais${ow ? ', ' + ow : ''}!`,'Não sei o que é isso... é de comer? 🤔','Hihi, você fala umas coisas engraçadas! 😆']);
+}
+
+async function aiReply(){
+  const key = getKey(); if (!key) return null;
+  let msgs = S.chat.slice(-14).map(m => ({role: m.from === 'me' ? 'user' : 'assistant', content: m.text}));
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  msgs = msgs.reduce((acc, m) => { const l = acc[acc.length - 1]; if (l && l.role === m.role) l.content += '\n' + m.content; else acc.push({...m}); return acc; }, []);
+  if (!msgs.length) return null;
+  const sys = `Você é ${S.name}, um bichinho virtual fofo num joguinho de celular parecido com o Pou. Você é um "broto": uma bolinha redonda e fofinha com um brotinho de duas folhas na cabeça (meio planta, meio bichinho).
+${S.owner ? `Seu dono se chama ${S.owner}.` : 'Você ainda não sabe o nome do seu dono.'}
+Seu estado agora (0 a 100): barriga ${Math.round(S.hunger)} (100 = cheio), energia ${Math.round(S.energy)}, alegria ${Math.round(S.fun)}, limpeza ${Math.round(S.hygiene)}. Nível ${S.level}, ${S.coins} moedas.
+No jogo dá pra te dar comida na cozinha, banho no banheiro, te pôr pra dormir no quarto e jogar Pega-Fruta, Jokenpô e Memória.
+Responda sempre em português do Brasil, como um bichinho brincalhão, carinhoso e infantil, com no máximo 2 frases curtas e no máximo 1 ou 2 emojis. Se algum status estiver abaixo de 30, pode reclamar disso de leve.
+Se quiser fazer uma ação, coloque no fim da resposta UMA destas tags: [pular] [dançar] [rir] [coração] [triste].`;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', signal: ctl.signal,
+      headers:{'content-type':'application/json', 'x-api-key': key, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({model: AI_MODEL, max_tokens: 220, system: sys, messages: msgs}),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    let text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
+    if (!text) return null;
+    const acts = {'pular':() => anim('jump'), 'dançar':() => { anim('dance'); setExpr('laugh', 1400); }, 'dancar':() => anim('dance'), 'rir':() => { setExpr('laugh', 1500); SFX.giggle(); }, 'coração':() => { hearts(6); setExpr('love', 1800); }, 'coracao':() => hearts(6), 'triste':() => setExpr('sad', 2200)};
+    text = text.replace(/\[([^\]]+)\]/g, (_, a) => { const f = acts[a.toLowerCase().trim()]; if (f) setTimeout(f, 50); return ''; }).replace(/\s+/g, ' ').trim();
+    return text || null;
+  } finally { clearTimeout(to); }
+}
+
+let aiWarned = false, sending = false;
+function addMsg(from, text){
+  S.chat.push({from, text}); if (S.chat.length > 50) S.chat.splice(0, S.chat.length - 50);
+  renderMsg(from, text); save();
+}
+function renderMsg(from, text){
+  const log = $('#chatLog'), d = document.createElement('div');
+  d.className = 'msg ' + from; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+async function send(text){
+  text = text.trim(); if (!text || sending) return;
+  ac(); sending = true; addMsg('me', text); $('#chatInput').value = '';
+  const typing = renderMsg('pet', '•••'); typing.classList.add('typing');
+  let reply = null;
+  if (getKey() && !S.sleeping) {
+    try { reply = await aiReply(); }
+    catch(e) { if (!aiWarned) { aiWarned = true; toast('A IA não respondeu — usando o cérebro de broto 🌱'); } }
+  }
+  if (!reply) { await wait(450 + Math.random() * 500); reply = brain(text); }
+  typing.remove(); addMsg('pet', reply); say(reply); render(); sending = false;
+}
+$('#chatForm').addEventListener('submit', e => { e.preventDefault(); send($('#chatInput').value); });
+$('#chips').innerHTML = CHIPS.map(c => `<button type="button">${c}</button>`).join('');
+$$('#chips button').forEach(b => b.onclick = () => send(b.textContent));
+
+/* ---------------- loja ---------------- */
+function openModal(html){ $('#modalBody').innerHTML = html; $('#modalBody').onclick = null; $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; $('#modalBody').onclick = null; }
+$('#modal .close').onclick = closeModal; $('#modal .backdrop').onclick = closeModal;
+
+function openShop(tab = 'food'){
+  const draw = () => {
+    let items = '';
+    if (tab === 'food') items = FOODS.map(f => `<div class="item"><div class="i-emo">${f.e}</div><div class="i-name">${f.n}</div><div class="i-sub">Tem: ${S.inv[f.id] || 0}</div><button class="btn small buy" data-food="${f.id}">🪙 ${f.price}</button></div>`).join('');
+    if (tab === 'hats') items = HATS.map(h => { const own = S.hats.includes(h.id), on = S.hat === h.id; return `<div class="item ${on ? 'on' : ''}"><div class="i-emo">${h.e || '🚫'}</div><div class="i-name">${h.n}</div><button class="btn small ${own ? '' : 'buy'}" data-hat="${h.id}">${on ? 'Usando' : own ? 'Usar' : '🪙 ' + h.price}</button></div>`; }).join('');
+    if (tab === 'skins') items = SKINS.map(s => { const own = S.skins.includes(s.id), on = S.skin === s.id; return `<div class="item ${on ? 'on' : ''}"><div class="swatch" style="background:${s.main}"></div><div class="i-name">${s.n}</div><button class="btn small ${own ? '' : 'buy'}" data-skin="${s.id}">${on ? 'Usando' : own ? 'Usar' : '🪙 ' + s.price}</button></div>`; }).join('');
+    $('#modalBody').innerHTML = `<h2>🛒 Loja <span class="pill">🪙 ${S.coins}</span></h2>
+      <div class="tabs">${[['food','🍎 Comidas'],['hats','🎩 Chapéus'],['skins','🎨 Cores']].map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div class="grid">${items}</div>`;
+  };
+  openModal(''); draw();
+  $('#modalBody').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.dataset.tab) { tab = b.dataset.tab; SFX.click(); return draw(); }
+    if (b.dataset.food) { buyFood(FOODS.find(f => f.id === b.dataset.food), true); return draw(); }
+    const kind = b.dataset.hat ? 'hat' : b.dataset.skin ? 'skin' : null; if (!kind) return;
+    const id = b.dataset[kind], list = kind === 'hat' ? HATS : SKINS, owned = kind === 'hat' ? S.hats : S.skins, it = list.find(x => x.id === id);
+    if (!owned.includes(id)) {
+      if (S.coins < it.price) { SFX.bad(); toast('Moedas insuficientes! Ganhe mais nos jogos 🎮'); return; }
+      S.coins -= it.price; owned.push(id); SFX.coin();
+    } else SFX.click();
+    S[kind] = id; applyLook(); render(); save(); draw();
+    anim('jump'); sparkles(6); setTimeout(() => say(pick(['Ficou lindo! 😍','Olha como eu tô estiloso! ✨','Amei! 💚'])), 300);
+  };
+}
+$('#coinsBtn').onclick = () => { ac(); SFX.click(); openShop('food'); };
+
+/* ---------------- ajustes ---------------- */
+function openSettings(){
+  openModal(`<h2>⚙️ Ajustes</h2>
+    <label>Nome do bichinho<input type="text" id="setName" maxlength="16" value="${esc(S.name)}"></label>
+    <label>Seu nome<input type="text" id="setOwner" maxlength="20" value="${esc(S.owner)}" placeholder="Pra ele te chamar pelo nome"></label>
+    <label class="check"><input type="checkbox" id="setSound" ${S.sound ? 'checked' : ''}> Sons ligados</label>
+    <details ${getKey() ? 'open' : ''}><summary>🧠 Cérebro de IA (opcional)</summary>
+      <p>Sem isso ele já conversa com um cérebro próprio. Se você colar uma chave da API da Anthropic, ele passa a responder usando o Claude de verdade. A chave fica salva só neste aparelho e cada mensagem gasta um pouquinho do crédito da sua conta.</p>
+      <input type="password" id="setKey" placeholder="sk-ant-..." value="${esc(getKey())}">
+    </details>
+    <div class="actions"><button class="btn primary" id="saveSet">Salvar</button></div>
+    <div class="actions"><button class="btn danger" id="resetBtn">Recomeçar do zero</button></div>`);
+  $('#saveSet').onclick = () => {
+    const n = $('#setName').value.trim(); if (n) S.name = n.slice(0, 16);
+    S.owner = $('#setOwner').value.trim().slice(0, 20); S.sound = $('#setSound').checked;
+    setKey($('#setKey').value.trim()); aiWarned = false;
+    render(); save(); closeModal(); SFX.click(); say(`Pronto${S.owner ? ', ' + S.owner : ''}! 💚`);
+  };
+  let armed = false;
+  $('#resetBtn').onclick = () => {
+    if (!armed) { armed = true; $('#resetBtn').textContent = 'Tem certeza? Toque de novo'; return; }
+    try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+    location.reload();
+  };
+}
+$('#settingsBtn').onclick = () => { ac(); SFX.click(); openSettings(); };
+$('#nameBtn').onclick = () => { ac(); SFX.click(); openSettings(); };
+
+/* ---------------- primeira vez ---------------- */
+function onboarding(){
+  openModal(`<div class="big-emoji">🌱</div><h2 style="justify-content:center;margin-right:0">Um bichinho chegou!</h2>
+    <p style="text-align:center">Ele é um <b>broto</b>: meio planta, meio bichinho. Dá comida, banho, põe pra dormir, brinca e conversa com ele!</p>
+    <label>Qual vai ser o nome dele?<input type="text" id="obName" maxlength="16" value="Broto"></label>
+    <div class="actions"><button class="btn primary" id="obGo">Vamos lá! 🎉</button></div>`);
+  $('#modal .close').style.display = 'none';
+  $('#modal .backdrop').onclick = null;
+  $('#obGo').onclick = () => {
+    ac(); S.name = ($('#obName').value.trim() || 'Broto').slice(0, 16); S.started = true; S.born = Date.now(); S.gift = new Date().toDateString();
+    save(); render(); $('#modal .close').style.display = ''; $('#modal .backdrop').onclick = closeModal; closeModal();
+    anim('jump'); hearts(6); SFX.level(); setTimeout(() => say(`Oi! Eu sou o ${S.name}! 🌱 Cuida de mim?`, 4500), 400);
+  };
+}
+
+/* ---------------- falas espontâneas ---------------- */
+setInterval(() => {
+  if (document.hidden || S.sleeping || !$('#game').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (!$('#speech').classList.contains('hidden') || app.classList.contains('chatting')) return;
+  const k = lowest();
+  if (S[k] < 30) { say(pick(NEED[k].lines)); if (k === 'hunger') anim('squish'); }
+  else if (Math.random() < .3) say(pick(IDLE));
+}, 28000);
+
+/* ---------------- iniciar ---------------- */
+load();
+if (S.last) catchUp((Date.now() - S.last) / 60000);
+const awayMins = (Date.now() - (S.last || Date.now())) / 60000;
+if (S.sleeping && S.energy >= 100) S.sleeping = false;
+applyLook(); updateSky(); setInterval(updateSky, 60000);
+S.chat.forEach(m => renderMsg(m.from, m.text));
+foodIdx = Math.max(0, FOODS.findIndex(f => (S.inv[f.id] || 0) > 0));
+setRoom(S.sleeping ? 'bedroom' : (ROOMS[S.room] ? S.room : 'kitchen'));
+render(); updatePupils();
+lastTick = Date.now(); setInterval(tick, 1000);
+setInterval(save, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { tick(); updateSky(); } });
+window.addEventListener('pagehide', save);
+if (!S.started) onboarding();
+else {
+  const today = new Date().toDateString();
+  setTimeout(() => {
+    if (S.gift !== today) { S.gift = today; S.coins += 15; SFX.coin(); toast('🎁 Presente do dia: +15 🪙'); render(); save(); }
+    if (S.sleeping) return;
+    if (awayMins > 30) { anim('jump'); say(`Você voltou${S.owner ? ', ' + S.owner : ''}! Senti saudade 🥺💚`); }
+    else say(statusLine());
+  }, 700);
+}
+save();
+</script>
+</body>
+</html>
